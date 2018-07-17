@@ -1,39 +1,49 @@
 <?php
 /**
+ * File: boldgrid-backup-admin-nav.php
+ *
  * This file contains the navbar for all BoldGrid Backup pages.
  *
+ * @link https://www.boldgrid.com
  * @since 1.5.1
  *
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin/partials
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
-defined( 'WPINC' ) ? : die;
+// phpcs:disable WordPress.VIP
+
+defined( 'WPINC' ) || die;
 
 $active = 'nav-tab-active';
 
+// phpcs:disable WordPress.CSRF.NonceVerification.NoNonceVerification
 $navs = array(
 	array(
 		'title' => __( 'Backups', 'boldgrid-backup' ),
-		'href' => 'admin.php?page=boldgrid-backup',
+		'href'  => 'admin.php?page=boldgrid-backup',
 		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup' === $_GET['page'] ? $active : '',
 	),
 	array(
 		'title' => __( 'Settings', 'boldgrid-backup' ),
-		'href' => 'admin.php?page=boldgrid-backup-settings',
+		'href'  => 'admin.php?page=boldgrid-backup-settings',
 		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-settings' === $_GET['page'] ? $active : '',
 	),
 	array(
 		'title' => __( 'Preflight Check', 'boldgrid-backup' ),
-		'href' => 'admin.php?page=boldgrid-backup-test',
+		'href'  => 'admin.php?page=boldgrid-backup-test',
 		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-test' === $_GET['page'] ? $active : '',
 	),
 	array(
 		'title' => __( 'Tools', 'boldgrid-backup' ),
-		'href' => 'admin.php?page=boldgrid-backup-tools',
+		'href'  => 'admin.php?page=boldgrid-backup-tools',
 		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-tools' === $_GET['page'] ? $active : '',
 	),
 );
+// phpcs:enable WordPress.CSRF.NonceVerification.NoNonceVerification
 
 /**
  * Allow the update of our nav menu items.
@@ -56,5 +66,3 @@ foreach ( $navs as $nav ) {
 $markup .= '</h2>';
 
 return $markup;
-
-

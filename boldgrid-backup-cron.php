@@ -1,19 +1,23 @@
 <?php
 /**
- * BoldGrid Backup cron control script
+ * File: boldgrid-backup-cron.php
  *
- * @link http://www.boldgrid.com
+ * BoldGrid Backup cron control script.
+ *
+ * @link https://www.boldgrid.com
  * @since 1.0
  *
- * @package Boldgrid_Backup
- * @copyright BoldGrid
- * @version $Id$
- * @author BoldGrid <support@boldgrid.com>
+ * @package    Boldgrid_Backup
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
+
+// phpcs:disable WordPress.VIP
 
 // Abort if not being ran from the command line.
 if ( ! isset( $_SERVER['argv'], $_SERVER['argc'] ) || ! $_SERVER['argc'] ) {
-	die( 'Error: No parameters were passed.  A "siteurl", "mode", and "id" are required.' . PHP_EOL );
+	die( 'Error: No parameters were passed.  A "siteurl", "mode", and "id" are required.' . "\n" );
 }
 
 // Initialize $input and $error.
@@ -41,7 +45,7 @@ foreach ( $required_arguments as $required_argument ) {
 }
 
 if ( $error ) {
-	die( $error );
+	die( $error ); // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
 }
 
 // Abort if not a valid mode.
@@ -51,7 +55,7 @@ $valid_modes = array(
 );
 
 if ( ! in_array( $input['mode'], $valid_modes, true ) ) {
-	die( 'Error: Invalid mode "' . $input['mode'] . '".' . PHP_EOL );
+	die( 'Error: Invalid mode "' . $input['mode'] . '".' . PHP_EOL ); // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
 }
 
 // Make an ajax call to run jobs, and report status.
@@ -59,9 +63,9 @@ $url = $input['siteurl'] . '/wp-admin/admin-ajax.php?action=boldgrid_backup_run_
 	'&id=' . $input['id'] . '&secret=' . $input['secret'] . '&doing_wp_cron=' . time();
 
 // The helper class method will sanitize the url.
-require dirname( __FILE__ ) . '/cron/url-helper.php';
+require dirname( __FILE__ ) . '/cron/class-boldgrid-backup-url-helper.php';
 $url_helper = new Boldgrid_Backup_Url_Helper();
-$result = $url_helper->call_url( $url );
+$result     = $url_helper->call_url( $url );
 
 if ( false !== $result ) {
 	$message = $result;
@@ -69,4 +73,4 @@ if ( false !== $result ) {
 	$message = 'Error: Could not reach URL address "' . $url . '".';
 }
 
-die( $message );
+die( $message ); // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped

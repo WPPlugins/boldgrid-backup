@@ -1,28 +1,29 @@
 <?php
 /**
- * FTP Page class.
+ * File: class-boldgrid-backup-admin-ftp-page.php
  *
- * @link  http://www.boldgrid.com
- * @since 1.5.4
+ * @link  https://www.boldgrid.com
+ * @since 1.6.0
  *
  * @package    Boldgrid_Backup
- * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @subpackage Boldgrid_Backup/admin/remote
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
+
+// phpcs:disable WordPress.VIP
 
 /**
- * FTP Page class.
+ * Class: Boldgrid_Backup_Admin_Ftp_Page
  *
- * @since 1.5.4
+ * @since 1.6.0
  */
 class Boldgrid_Backup_Admin_Ftp_Page {
-
 	/**
 	 * The core class object.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access private
 	 * @var    Boldgrid_Backup_Admin_Core
 	 */
@@ -31,7 +32,7 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 	/**
 	 * Constructor.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @param Boldgrid_Backup_Admin_Core $core Core class object.
 	 */
@@ -42,11 +43,12 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 	/**
 	 * Enqueue scripts.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function enqueue_scripts() {
 		$handle = 'boldgrid-backup-admin-ftp-settings';
-		wp_register_script( $handle,
+		wp_register_script(
+			$handle,
 			plugin_dir_url( dirname( __FILE__ ) ) . 'js/' . $handle . '.js',
 			array( 'jquery' ),
 			BOLDGRID_BACKUP_VERSION,
@@ -69,7 +71,7 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 	/**
 	 * Generate the submenu page for our FTP Settings page.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function settings() {
 		if ( ! current_user_can( 'update_plugins' ) ) {
@@ -80,25 +82,25 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 		wp_enqueue_style( 'boldgrid-backup-admin-hide-all' );
 
 		// Blank data, used when deleting settings.
-		$type = $this->core->ftp->default_type;
+		$type       = $this->core->ftp->default_type;
 		$blank_data = array(
-			'type' => $type,
-			'host' => null,
-			'port' => $this->core->ftp->default_port[ $type ],
-			'user' => null,
-			'pass' => null,
+			'type'            => $type,
+			'host'            => null,
+			'port'            => $this->core->ftp->default_port[ $type ],
+			'user'            => null,
+			'pass'            => null,
 			'retention_count' => $this->core->ftp->retention_count,
-			'nickname' => '',
+			'nickname'        => '',
 		);
 
 		// Post data, used by default or when updating settings.
 		$post_data = $this->core->ftp->get_from_post();
 
-		$action = ! empty( $_POST['action'] ) ? sanitize_key( $_POST['action'] ) : null;
+		$action = ! empty( $_POST['action'] ) ? sanitize_key( $_POST['action'] ) : null; // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
 
 		switch ( $action ) {
 			case 'save':
-				echo $this->core->elements['long_checking_creds'];
+				esc_html( $this->core->elements['long_checking_creds'] );
 				ob_flush();
 				flush();
 
@@ -113,13 +115,13 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 				$data = $post_data;
 		}
 
-		include BOLDGRID_BACKUP_PATH . '/admin/partials/remote/ftp.php';
+		include BOLDGRID_BACKUP_PATH . '/admin/partials/remote/class-boldgrid-backup-admin-ftp.php';
 	}
 
 	/**
 	 * Process the user's request to update their FTP settings.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function settings_delete() {
 		$ftp = $this->core->ftp;
@@ -145,7 +147,7 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 	/**
 	 * Process the user's request to update their FTP settings.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function settings_save() {
 
@@ -156,7 +158,7 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 			return false;
 		}
 
-		if ( empty( $_POST ) ) {
+		if ( empty( $_POST ) ) { // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
 			return false;
 		}
 
@@ -178,7 +180,7 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 		}
 
 		$settings['remote'][ $ftp->key ]['retention_count'] = $data['retention_count'];
-		$settings['remote'][ $ftp->key ]['nickname'] = $data['nickname'];
+		$settings['remote'][ $ftp->key ]['nickname']        = $data['nickname'];
 
 		if ( ! empty( $ftp->errors ) ) {
 			do_action( 'boldgrid_backup_notice', implode( '<br /><br />', $ftp->errors ) );

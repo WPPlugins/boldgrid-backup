@@ -1,24 +1,25 @@
 <?php
 /**
- * Database Omit class.
+ * File: class-boldgrid-backup-admin-db-omit.php
  *
- * @link  http://www.boldgrid.com
+ * @link  https://www.boldgrid.com
  * @since 1.5.3
  *
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP
+
 /**
- * BoldGrid Backup Admin Db Omit Class.
+ * Class: Boldgrid_Backup_Admin_Db_Omit
  *
  * @since 1.5.3
  */
 class Boldgrid_Backup_Admin_Db_Omit {
-
 	/**
 	 * The core class object.
 	 *
@@ -33,7 +34,7 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	 *
 	 * Usually 'full' or 'custom' backup.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    string
 	 */
@@ -44,7 +45,7 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	 *
 	 * Usually 'full' or 'custom' backup.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    array
 	 */
@@ -65,9 +66,9 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	 * Generate a section for email alerts including information about tables
 	 * excluded.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  array $info
+	 * @param  array $info Database table information.
 	 * @return string
 	 */
 	public function email_part( $info ) {
@@ -78,7 +79,14 @@ class Boldgrid_Backup_Admin_Db_Omit {
 			$body .= "\n" . __( 'DATABASE SETTINGS', 'boldgrid-backup' ) . "\n";
 
 			$tables_excluded = empty( $info['table_exclude'] ) ? __( 'None', 'boldgrid-backup' ) : implode( ',', $info['table_exclude'] );
-			$body .= sprintf( esc_html__( 'Tables Excluded: %1$s', 'boldgrid-backup' ), $tables_excluded ) . "\n";
+
+			$body .= sprintf(
+				// translators: 1: Database tables excluded.
+				__(
+					'Tables Excluded: %1$s', 'boldgrid-backup'
+				),
+				$tables_excluded
+			) . "\n";
 		}
 
 		return $body;
@@ -87,11 +95,12 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	/**
 	 * Enqueue scripts.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function enqueue_scripts() {
 		$handle = 'boldgrid-backup-admin-table-include';
-		wp_register_script( $handle,
+		wp_register_script(
+			$handle,
 			plugin_dir_url( __FILE__ ) . 'js/boldgrid-backup-admin-table-include.js',
 			array( 'jquery' ),
 			BOLDGRID_BACKUP_VERSION,
@@ -100,13 +109,6 @@ class Boldgrid_Backup_Admin_Db_Omit {
 		$translation = array();
 		wp_localize_script( $handle, 'BoldGridBackupAdminTableInclude', $translation );
 		wp_enqueue_script( $handle );
-
-		// Enqueue CSS for folder exclude functionality.
-		// wp_enqueue_style(
-		// $handle,
-		// plugin_dir_url( __FILE__ ) . 'css/boldgrid-backup-admin-folder-exclude.css', array(),
-		// BOLDGRID_BACKUP_VERSION
-		// );
 	}
 
 	/**
@@ -123,7 +125,6 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	 * @return array
 	 */
 	public function get_excluded_tables() {
-
 		/*
 		 * Determine if the user is doing "backup site now" and they selected to
 		 * backup all tables (full backup).
@@ -132,7 +133,7 @@ class Boldgrid_Backup_Admin_Db_Omit {
 
 		if ( $this->core->is_archiving_update_protection || $backup_now_full || $this->core->pre_auto_update ) {
 			$excluded_tables = array();
-		} elseif ( $this->core->is_backup_now && isset( $_POST['include_tables'] ) ) {
+		} elseif ( $this->core->is_backup_now && isset( $_POST['include_tables'] ) ) { // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
 			$excluded_tables = $this->get_from_post();
 		} else {
 			$settings = $this->core->settings->get_settings();
@@ -168,7 +169,7 @@ class Boldgrid_Backup_Admin_Db_Omit {
 		$exclude_tables = $this->get_excluded_tables();
 
 		foreach ( $prefixed_tables as $key => $table ) {
-			if ( in_array( $table, $exclude_tables ) ) {
+			if ( in_array( $table, $exclude_tables, true ) ) {
 				unset( $prefixed_tables[ $key ] );
 			}
 		}
@@ -182,14 +183,14 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	 * We are submitting via post "include_tables", however we use this data to
 	 * then calculate "exclude_tables".
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return array
 	 */
 	public function get_from_post() {
 		$exclude_tables = array();
 
-		$include_tables = ! empty( $_POST['include_tables'] ) ?
+		$include_tables = ! empty( $_POST['include_tables'] ) ? // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
 			array_map( 'sanitize_text_field', $_POST['include_tables'] ) : array();
 
 		$all_tables = $this->core->db_get->prefixed();
@@ -200,7 +201,7 @@ class Boldgrid_Backup_Admin_Db_Omit {
 		 * If the table we want to
 		 */
 		foreach ( $all_tables as $table ) {
-			if ( ! in_array( $table, $include_tables ) ) {
+			if ( ! in_array( $table, $include_tables, true ) ) {
 				$exclude_tables[] = $table;
 			}
 		}
@@ -211,14 +212,14 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	/**
 	 * Get value of 'table_inclusion_type' from $_POST.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return string
 	 */
 	public function get_post_type() {
 		$key = 'table_inclusion_type';
 
-		return ! empty( $_POST[ $key ] ) && in_array( $_POST[ $key ], $this->valid_types, true ) ?
+		return ! empty( $_POST[ $key ] ) && in_array( $_POST[ $key ], $this->valid_types, true ) ? // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
 			sanitize_key( $_POST[ $key ] ) : null;
 	}
 
@@ -227,9 +228,9 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	 *
 	 * If no exclude_tables are set, return an empty array.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  array $settings
+	 * @param  array $settings BoldGrid Backup settings.
 	 * @return bool
 	 */
 	public function get_settings_excluded( $settings = array() ) {
@@ -252,9 +253,9 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	 *
 	 * Return null if we do not have a type saved in the settings.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  array $settings
+	 * @param  array $settings BoldGrid Backup settings.
 	 * @return bool
 	 */
 	public function get_settings_type( $settings = array() ) {
@@ -283,7 +284,7 @@ class Boldgrid_Backup_Admin_Db_Omit {
 		$return = '';
 
 		foreach ( $tables as $table ) {
-			$checked = in_array( $table, $exclude_tables ) ? '' : 'checked';
+			$checked = in_array( $table, $exclude_tables, true ) ? '' : 'checked';
 			$return .= sprintf(
 				'<div title="%1$s"><input value="%1$s" name="include_tables[]" type="checkbox" %2$s /> %1$s</div>',
 				esc_html( $table ),
@@ -302,7 +303,7 @@ class Boldgrid_Backup_Admin_Db_Omit {
 	 * @return bool
 	 */
 	public function is_omit_all() {
-		$exclude_tables = $this->get_excluded_tables();
+		$exclude_tables  = $this->get_excluded_tables();
 		$prefixed_tables = $this->core->db_get->prefixed();
 
 		$diff = array_diff( $prefixed_tables, $exclude_tables );

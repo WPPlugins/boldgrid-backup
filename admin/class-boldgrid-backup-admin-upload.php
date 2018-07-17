@@ -1,19 +1,21 @@
 <?php
 /**
- * The admin-specific core functionality of the plugin
+ * File: class-boldgrid-backup-admin-upload.php
  *
- * @link http://www.boldgrid.com
+ * @link https://www.boldgrid.com
  * @since 1.2.2
  *
- * @package Boldgrid_Backup
+ * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright BoldGrid.com
- * @version $Id$
- * @author BoldGrid.com <wpb@boldgrid.com>
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP
+
 /**
- * BoldGrid Backup admin upload class.
+ * Class: Boldgrid_Backup_Admin_Upload
  *
  * @since 1.2.2
  */
@@ -187,7 +189,7 @@ class Boldgrid_Backup_Admin_Upload {
 		// Currently only "zip"; others to be added in the future.
 		// @todo Write a method to get the allowed file extensions, based on available compressors.
 		$allowed_file_ext = array(
-			'zip'
+			'zip',
 		);
 
 		if ( ! in_array( $validate['ext'], $allowed_file_ext, true ) ) {
@@ -195,6 +197,7 @@ class Boldgrid_Backup_Admin_Upload {
 			do_action(
 				'boldgrid_backup_notice',
 				sprintf(
+					// translators: 1: File extension.
 					esc_html__(
 						'Upload file extension type %s is not allowed.',
 						'boldgrid-backup'
@@ -278,7 +281,8 @@ class Boldgrid_Backup_Admin_Upload {
 		);
 
 		// Add a filter to specify a custom upload directory (the backup directory).
-		add_filter( 'upload_dir',
+		add_filter(
+			'upload_dir',
 			array(
 				$this->core->config,
 				'custom_upload_dir',
@@ -288,7 +292,8 @@ class Boldgrid_Backup_Admin_Upload {
 		$movefile = wp_handle_upload( $_FILES['file'], $upload_overrides );
 
 		// Remove the temporary filter for a custom upload directory.
-		remove_filter( 'upload_dir',
+		remove_filter(
+			'upload_dir',
 			array(
 				$this->core->config,
 				'custom_upload_dir',
@@ -354,6 +359,7 @@ class Boldgrid_Backup_Admin_Upload {
 			do_action(
 				'boldgrid_backup_notice',
 				sprintf(
+					// translators: 1: Error message.
 					esc_html__( 'Upload has failed; %s.', 'boldgrid-backup' ),
 					$movefile['error']
 				),

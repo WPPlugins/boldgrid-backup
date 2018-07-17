@@ -1,24 +1,25 @@
 <?php
 /**
- * The admin-specific test functionality of the plugin
+ * File: class-boldgrid-backup-admin-test.php
  *
- * @link http://www.boldgrid.com
+ * @link https://www.boldgrid.com
  * @since 1.0
  *
- * @package Boldgrid_Backup
+ * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright BoldGrid.com
- * @version $Id$
- * @author BoldGrid.com <wpb@boldgrid.com>
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP
+
 /**
- * BoldGrid Backup admin test class.
+ * Class: Boldgrid_Backup_Admin_Test
  *
  * @since 1.0
  */
 class Boldgrid_Backup_Admin_Test {
-
 	/**
 	 * Base test filename.
 	 *
@@ -139,7 +140,7 @@ class Boldgrid_Backup_Admin_Test {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  string $path
+	 * @param  string $path File or directory path.
 	 * @return bool
 	 */
 	public function exists( $path ) {
@@ -163,22 +164,22 @@ class Boldgrid_Backup_Admin_Test {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  string $dir
+	 * @param  string $dir Dircetory path.
 	 * @return array
 	 */
 	public function extensive_dir_test( $dir ) {
-		$dir = Boldgrid_Backup_Admin_Utility::trailingslashit( $dir );
+		$dir             = Boldgrid_Backup_Admin_Utility::trailingslashit( $dir );
 		$random_filename = $dir . $this->test_prefix . mt_rand();
-		$txt_filename = $random_filename . '.txt';
-		$info_filename = $random_filename . '.rtf';
-		$str = __( 'This is a test file from BoldGrid Backup. You can delete this file.', 'boldgrid-backup' );
+		$txt_filename    = $random_filename . '.txt';
+		$info_filename   = $random_filename . '.rtf';
+		$str             = __( 'This is a test file from BoldGrid Backup. You can delete this file.', 'boldgrid-backup' );
 
 		$data['exists'] = $this->core->wp_filesystem->exists( $dir );
-		$data['read'] = $this->core->wp_filesystem->is_readable( $dir );
-		$data['write'] = $this->core->wp_filesystem->is_writable( $dir );
+		$data['read']   = $this->core->wp_filesystem->is_readable( $dir );
+		$data['write']  = $this->core->wp_filesystem->is_writable( $dir );
 
 		// Can we get a directory listing?
-		$dirlist = $this->core->wp_filesystem->dirlist( $dir );
+		$dirlist         = $this->core->wp_filesystem->dirlist( $dir );
 		$data['dirlist'] = is_array( $dirlist );
 
 		// Determine if we have permission to rename a file.
@@ -205,8 +206,8 @@ class Boldgrid_Backup_Admin_Test {
 	 *
 	 * @since 1.5.2
 	 *
-	 * @param  string $folder_name
-	 * @param  string $starting_dir
+	 * @param  string $folder_name  Directory folder name.
+	 * @param  string $starting_dir Start director path.
 	 * @return bool True if folder name found.
 	 */
 	public function find_folder( $folder_name, $starting_dir = ABSPATH ) {
@@ -244,7 +245,7 @@ class Boldgrid_Backup_Admin_Test {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  string $dir
+	 * @param  string $dir Directory path.
 	 * @return bool
 	 */
 	public function delete_test_files( $dir ) {
@@ -292,7 +293,7 @@ class Boldgrid_Backup_Admin_Test {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  $dir string
+	 * @param  string $dir Directory path.
 	 * @return bool
 	 */
 	public function is_writable( $dir ) {
@@ -346,9 +347,14 @@ class Boldgrid_Backup_Admin_Test {
 			return true;
 		}
 
-		$folders_found = __( 'The following node_modules folder was found in your account:', 'boldgrid-backup' );
+		$folders_found   = __( 'The following node_modules folder was found in your account:', 'boldgrid-backup' );
 		$possible_issues = __( 'Due to possible issues node_modules folders can cause when calculating disk space, your WordPress directory size was not calculated.', 'boldgrid-backup' );
-		$ignore_warning = __( 'To ignore this warning and try again, please <a href="%1$s">click here</a>', 'boldgrid-backup' );
+
+		// translators: 1: Link.
+		$ignore_warning = __(
+			'To ignore this warning and try again, please <a href="%1$s">click here</a>',
+			'boldgrid-backup'
+		);
 
 		$warning = sprintf(
 			'<strong>%1$s</strong><br />
@@ -391,8 +397,8 @@ class Boldgrid_Backup_Admin_Test {
 		 * To determine if crontab is available, we will BOTH write and remove
 		 * a test entry from the crontab.
 		 */
-		$entry_added = $this->core->cron->update_cron( $test_entry );
-		$entry_deleted = $this->core->cron->entry_delete( $test_entry );
+		$entry_added                = $this->core->cron->update_cron( $test_entry );
+		$entry_deleted              = $this->core->cron->entry_delete( $test_entry );
 		$this->is_crontab_available = $entry_added && $entry_deleted;
 
 		return $this->is_crontab_available;
@@ -563,8 +569,8 @@ class Boldgrid_Backup_Admin_Test {
 
 		// Get filesystem disk space information.
 		$disk_total_space = disk_total_space( $home_dir );
-		$disk_free_space = disk_free_space( $home_dir );
-		$disk_used_space = $disk_total_space - $disk_free_space;
+		$disk_free_space  = disk_free_space( $home_dir );
+		$disk_used_space  = $disk_total_space - $disk_free_space;
 
 		// Initialize $wp_root_size.
 		$wp_root_size = false;
@@ -595,12 +601,14 @@ class Boldgrid_Backup_Admin_Test {
 	 */
 	private function get_wp_size() {
 		// Save time, use transients.
-		if ( false !== ( $transient = get_transient( 'boldgrid_backup_wp_size' ) ) ) {
+		$transient = get_transient( 'boldgrid_backup_wp_size' );
+
+		if ( false !== $transient ) {
 			return $transient;
 		}
 
 		// Avoid timeout caused when node_modules exist. Return 0 bytes.
-		if ( empty( $_GET['skip_node_modules'] ) ) {
+		if ( empty( $_GET['skip_node_modules'] ) ) { // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
 			$node_modules_found = $this->node_modules_warning();
 			if ( true === $node_modules_found ) {
 				return 0;
@@ -686,7 +694,9 @@ class Boldgrid_Backup_Admin_Test {
 	 */
 	public function get_database_size() {
 		// Save some time, get transient.
-		if ( false !== ( $transient = get_transient( 'boldgrid_backup_db_size' ) ) ) {
+		$transient = get_transient( 'boldgrid_backup_db_size' );
+
+		if ( false !== $transient ) {
 			return $transient;
 		}
 
@@ -694,9 +704,11 @@ class Boldgrid_Backup_Admin_Test {
 		global $wpdb;
 
 		// Build query.
-		$query = $wpdb->prepare(
-			'SELECT SUM(`data_length` + `index_length`) FROM `information_schema`.`TABLES` WHERE `TABLE_SCHEMA`=%s AND `TABLE_NAME` LIKE %s GROUP BY `TABLE_SCHEMA`;',
-			DB_NAME, $wpdb->get_blog_prefix( is_multisite() ) . '%'
+		$query = sprintf(
+			'SELECT SUM(`data_length` + `index_length`) FROM `information_schema`.`TABLES` WHERE `TABLE_SCHEMA`=' .
+				"'%s'" . ' AND `TABLE_NAME` LIKE ' . "'%s'" . ' GROUP BY `TABLE_SCHEMA`;',
+			DB_NAME,
+			$wpdb->get_blog_prefix( is_multisite() ) . '%'
 		);
 
 		// Check query.
@@ -705,7 +717,7 @@ class Boldgrid_Backup_Admin_Test {
 		}
 
 		// Get the result.
-		$result = $wpdb->get_row( $query, ARRAY_N );
+		$result = $wpdb->get_row( $query, ARRAY_N ); // phpcs:ignore WordPress.WP.PreparedSQL.NotPrepared
 
 		// If there was an error or nothing returned, then fail.
 		if ( empty( $result ) ) {
@@ -773,7 +785,7 @@ class Boldgrid_Backup_Admin_Test {
 	 * @return bool
 	 */
 	public function is_iis() {
-		return	$this->is_windows() &&
+		return $this->is_windows() &&
 				! empty( $_SERVER['SERVER_SOFTWARE'] ) &&
 				false !== strpos( $_SERVER['SERVER_SOFTWARE'], 'IIS' );
 	}
@@ -793,6 +805,6 @@ class Boldgrid_Backup_Admin_Test {
 
 		$has_php_cli = $this->core->wp_filesystem->exists( '/usr/local/bin/php' );
 
-		return	$is_ea4 && $has_php_cli;
+		return $is_ea4 || $has_php_cli;
 	}
 }

@@ -1,8 +1,8 @@
 <?php
 /**
- * Boldgrid Backup Admin Backup Dir.
+ * File: class-boldgrid-backup-admin-backup-dir.php
  *
- * @link  http://www.boldgrid.com
+ * @link  https://www.boldgrid.com
  * @since 1.5.1
  *
  * @package    Boldgrid_Backup
@@ -12,13 +12,14 @@
  * @author     BoldGrid.com <wpb@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP
+
 /**
- * Boldgrid Backup Admin Backup Dir class.
+ * Class: Boldgrid_Backup_Admin_Backup_Dir
  *
  * @since 1.5.1
  */
 class Boldgrid_Backup_Admin_Backup_Dir {
-
 	/**
 	 * Backup directory.
 	 *
@@ -59,7 +60,7 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param Boldgrid_Backup_Admin_Core $core
+	 * @param Boldgrid_Backup_Admin_Core $core Boldgrid_Backup_Admin_Core object.
 	 */
 	public function __construct( $core ) {
 		$this->core = $core;
@@ -70,30 +71,33 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  string $backup_dir
+	 * @param  string $backup_dir Backup directory path.
 	 * @return mixed False on failure, trailingslashed $backup_dir on success.
 	 */
 	public function create( $backup_dir ) {
 		$check_permissions = __( 'Please ensure your backup directory exists and has the proper read, write, and modify permissions.', 'boldgrid-backup' );
 
+		// translators: 1: File path, 2: Informational message above ($check_permissions).
 		$cannot_create = __( 'Unable to create necessary file: %1$s<br />%2$s', 'boldgrid-backup' );
+
+		// translators: 1: File path, 2: Informational message above ($check_permissions).
 		$cannot_write = __( 'Unable to write to necessary file: %1$s<br />%2$s', 'boldgrid-backup' );
 
 		$backup_dir = untrailingslashit( $backup_dir );
 
-		$htaccess_path = $backup_dir . DIRECTORY_SEPARATOR . '.htaccess';
+		$htaccess_path   = $backup_dir . DIRECTORY_SEPARATOR . '.htaccess';
 		$index_html_path = $backup_dir . DIRECTORY_SEPARATOR . 'index.html';
-		$index_php_path = $backup_dir . DIRECTORY_SEPARATOR . 'index.php';
+		$index_php_path  = $backup_dir . DIRECTORY_SEPARATOR . 'index.php';
 
 		$files = array(
 			array(
-				'type' => 'dir',
-				'path' => $backup_dir,
+				'type'  => 'dir',
+				'path'  => $backup_dir,
 				'chmod' => 0700,
 			),
 			array(
-				'type' => 'file',
-				'path' => $htaccess_path,
+				'type'     => 'file',
+				'path'     => $htaccess_path,
 				'contents' => "<IfModule mod_access_compat.c>\nOrder Allow,Deny\nDeny from all\n</IfModule>\nOptions -Indexes\n",
 			),
 			array(
@@ -120,7 +124,7 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 			switch ( $file['type'] ) {
 				case 'dir':
 					if ( ! $this->core->wp_filesystem->exists( $file['path'] ) ) {
-						$chmod = ! empty( $file['chmod'] ) ? $file['chmod'] : false;
+						$chmod   = ! empty( $file['chmod'] ) ? $file['chmod'] : false;
 						$created = $this->core->wp_filesystem->mkdir( $file['path'], $chmod );
 						if ( ! $created ) {
 							$this->errors[] = sprintf( $cannot_create, $file['path'], $check_permissions );
@@ -188,7 +192,7 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 		$dirs[] = $this->core->config->get_home_directory();
 
 		if ( $this->core->test->is_windows() ) {
-			// C:\Users\user\AppData\Local
+			// Example: "C:\Users\user\AppData\Local".
 			$dirs[] = $this->core->config->get_home_directory() . DIRECTORY_SEPARATOR . 'AppData' . DIRECTORY_SEPARATOR . 'Local';
 
 			if ( ! empty( $_SERVER['DOCUMENT_ROOT'] ) ) {
@@ -203,7 +207,7 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 				 * there won't be downloadable.
 				 */
 				$app_data = $_SERVER['DOCUMENT_ROOT'] . DIRECTORY_SEPARATOR . 'App_Data';
-				$dirs[] = str_replace( '\\\\', '\\', $app_data );
+				$dirs[]   = str_replace( '\\\\', '\\', $app_data );
 			}
 		}
 
@@ -218,9 +222,9 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 	 *
 	 * Returns backup_dir/$file.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  string $file
+	 * @param  string $file Filename.
 	 * @return string
 	 */
 	public function get_path_to( $file ) {
@@ -254,7 +258,7 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 			 * Create the directory and all applicable files needed within for security,
 			 * such as .htaccess / etc.
 			 */
-			$possible_dir .= DIRECTORY_SEPARATOR . 'boldgrid_backup';
+			$possible_dir    .= DIRECTORY_SEPARATOR . 'boldgrid_backup';
 			$backup_directory = $this->create( $possible_dir );
 			if ( ! $backup_directory ) {
 				continue;
@@ -298,7 +302,7 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  string $file
+	 * @param  string $file Filename.
 	 * @param  bool   $use_abspath Bool determining whether or not to use the
 	 *                             backup directory in its absolute path.
 	 * @return bool
@@ -316,7 +320,9 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 	 *
 	 * Make sure it exists, it's writable, etc.
 	 *
-	 * @param  string $backup_dir
+	 * @since 1.5.1
+	 *
+	 * @param  string $backup_dir Backup directory path.
 	 * @return bool
 	 */
 	public function is_valid( $backup_dir ) {
@@ -328,23 +334,52 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 		$perms = $this->core->test->extensive_dir_test( $backup_dir );
 
 		if ( ! $perms['exists'] ) {
-			$this->errors[] = sprintf( __( 'Backup Directory does not exists: %1$s', 'boldgrid-backup' ), $backup_dir );
+			$this->errors[] = sprintf(
+				// translators: 1: Backup directory path.
+				__( 'Backup Directory does not exists: %1$s', 'boldgrid-backup' ),
+				$backup_dir
+			);
 		}
 
 		if ( ! $perms['read'] ) {
-			$this->errors[] = sprintf( __( 'Backup Directory does not have read permission: %1$s', 'boldgrid-backup' ), $backup_dir );
+			$this->errors[] = sprintf(
+				// translators: 1: Backup directory path.
+				__( 'Backup Directory does not have read permission: %1$s', 'boldgrid-backup' ),
+				$backup_dir
+			);
 		}
 
 		if ( ! $perms['rename'] ) {
-			$this->errors[] = sprintf( __( 'Backup Directory does not have permission to rename files: %1$s', 'boldgrid-backup' ), $backup_dir );
+			$this->errors[] = sprintf(
+				// translators: 1: Backup directory path.
+				__(
+					'Backup Directory does not have permission to rename files: %1$s',
+					'boldgrid-backup'
+				),
+				$backup_dir
+			);
 		}
 
 		if ( ! $perms['delete'] ) {
-			$this->errors[] = sprintf( __( 'Backup Directory does not have permission to delete files: %1$s', 'boldgrid-backup' ), $backup_dir );
+			$this->errors[] = sprintf(
+				// translators: 1: Backup directory path.
+				__(
+					'Backup Directory does not have permission to delete files: %1$s',
+					'boldgrid-backup'
+				),
+				$backup_dir
+			);
 		}
 
 		if ( ! $perms['dirlist'] ) {
-			$this->errors[] = sprintf( __( 'Backup Directory does not have permission to retrieve directory listing: %1$s', 'boldgrid-backup' ), $backup_dir );
+			$this->errors[] = sprintf(
+				// translators: 1: Backup directory path.
+				__(
+					'Backup Directory does not have permission to retrieve directory listing: %1$s',
+					'boldgrid-backup'
+				),
+				$backup_dir
+			);
 		}
 
 		/*
@@ -354,11 +389,15 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 		 * In the above example, we will create /home/user/.htaccess to prevent
 		 * browsing of backups, and this would prevent all traffic to the ABSPATH.
 		 */
-		$backup_dir = Boldgrid_Backup_Admin_Utility::trailingslashit( $backup_dir );
+		$backup_dir     = Boldgrid_Backup_Admin_Utility::trailingslashit( $backup_dir );
 		$abspath_in_dir = 0 === strpos( ABSPATH, $backup_dir );
 		if ( $abspath_in_dir ) {
 			$this->errors[] = sprintf(
-				__( 'Your <strong>WordPress directory</strong> <em>%1$s</em> cannot be within your <strong>backup directory</strong> %2$s.', 'boldgrid-backup' ),
+				// translators: 1: WordPress installation directory path, 2: Backup directory path.
+				__(
+					'Your <strong>WordPress directory</strong> <em>%1$s</em> cannot be within your <strong>backup directory</strong> %2$s.',
+					'boldgrid-backup'
+				),
 				ABSPATH,
 				$backup_dir
 			);
@@ -371,6 +410,10 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 	 * Even in a Windows environment, wp_filesystem->dirlist retrieves paths
 	 * with a / instead of \. Fix $without_abspath so we can properly check if
 	 * files are in the backup directory.
+	 *
+	 * @since 1.5.2
+	 *
+	 * @param string $backup_directory Backup directory.
 	 */
 	public function set( $backup_directory ) {
 

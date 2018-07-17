@@ -1,31 +1,33 @@
 <?php
 /**
- * The file that defines the core plugin class
+ * File: class-boldgrid-backup.php
  *
  * A class definition that includes attributes and functions used across the admin area.
  *
- * @link http://www.boldgrid.com
+ * @link https://www.boldgrid.com
  * @since 1.0
  *
- * @package Boldgrid_Backup
+ * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/includes
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP
+
 /**
- * The core plugin class.
+ * Class: Boldgrid_Backup
  *
+ * The core plugin class.
  * This is used to define internationalization and admin-specific hooks.
  *
  * Also maintains the unique identifier of this plugin as well as the current
  * version of the plugin.
  *
  * @since 1.0
- * @package Boldgrid_Backup
- * @subpackage Boldgrid_Backup/includes
- * @author BoldGrid.com <wpb@boldgrid.com>
  */
 class Boldgrid_Backup {
-
 	/**
 	 * The loader that's responsible for maintaining and registering all hooks that power
 	 * the plugin.
@@ -64,7 +66,7 @@ class Boldgrid_Backup {
 	 */
 	public function __construct() {
 		$this->plugin_name = 'boldgrid-backup';
-		$this->version = ( defined( 'BOLDGRID_BACKUP_VERSION' ) ? BOLDGRID_BACKUP_VERSION : '' );
+		$this->version     = ( defined( 'BOLDGRID_BACKUP_VERSION' ) ? BOLDGRID_BACKUP_VERSION : '' );
 
 		$this->load_dependencies();
 		$this->set_locale();
@@ -77,7 +79,7 @@ class Boldgrid_Backup {
 	 * Include the following files that make up the plugin:
 	 *
 	 * - Boldgrid_Backup_Loader. Orchestrates the hooks of the plugin.
-	 * - Boldgrid_Backup_i18n. Defines internationalization functionality.
+	 * - Boldgrid_Backup_I18n. Defines internationalization functionality.
 	 * - Boldgrid_Backup_Admin. Defines all hooks for the admin area.
 	 *
 	 * Create an instance of the loader which will be used to register the hooks
@@ -160,8 +162,8 @@ class Boldgrid_Backup {
 
 		require_once BOLDGRID_BACKUP_PATH . '/admin/class-boldgrid-backup-admin-compressor.php';
 		require_once BOLDGRID_BACKUP_PATH . '/admin/class-boldgrid-backup-admin-compressors.php';
-		require_once BOLDGRID_BACKUP_PATH . '/admin/compressor/php_zip.php';
-		require_once BOLDGRID_BACKUP_PATH . '/admin/compressor/pcl_zip.php';
+		require_once BOLDGRID_BACKUP_PATH . '/admin/compressor/class-boldgrid-backup-admin-compressor-php-zip.php';
+		require_once BOLDGRID_BACKUP_PATH . '/admin/compressor/class-boldgrid-backup-admin-compressor-pcl-zip.php';
 
 		include BOLDGRID_BACKUP_PATH . '/vendor/ifsnop/mysqldump-php/src/Ifsnop/Mysqldump/Mysqldump.php';
 		require_once BOLDGRID_BACKUP_PATH . '/admin/class-boldgrid-backup-admin-db-dump.php';
@@ -192,7 +194,7 @@ class Boldgrid_Backup {
 
 		require_once BOLDGRID_BACKUP_PATH . '/admin/class-boldgrid-backup-admin-remote.php';
 
-		require_once BOLDGRID_BACKUP_PATH . '/admin/storage/local.php';
+		require_once BOLDGRID_BACKUP_PATH . '/admin/storage/class-boldgrid-backup-admin-storage-local.php';
 
 		require_once BOLDGRID_BACKUP_PATH . '/admin/class-boldgrid-backup-admin-email.php';
 
@@ -202,9 +204,9 @@ class Boldgrid_Backup {
 
 		require_once BOLDGRID_BACKUP_PATH . '/admin/class-boldgrid-backup-admin-in-progress.php';
 
-		require_once BOLDGRID_BACKUP_PATH . '/admin/remote/ftp.php';
-		require_once BOLDGRID_BACKUP_PATH . '/admin/remote/ftp-hooks.php';
-		require_once BOLDGRID_BACKUP_PATH . '/admin/remote/ftp-page.php';
+		require_once BOLDGRID_BACKUP_PATH . '/admin/remote/class-boldgrid-backup-admin-ftp.php';
+		require_once BOLDGRID_BACKUP_PATH . '/admin/remote/class-boldgrid-backup-admin-ftp-hooks.php';
+		require_once BOLDGRID_BACKUP_PATH . '/admin/remote/class-boldgrid-backup-admin-ftp-page.php';
 
 		require_once BOLDGRID_BACKUP_PATH . '/admin/class-boldgrid-backup-admin-go-pro.php';
 
@@ -220,14 +222,14 @@ class Boldgrid_Backup {
 	/**
 	 * Define the locale for this plugin for internationalization.
 	 *
-	 * Uses the Boldgrid_Backup_i18n class in order to set the domain and to register the hook
+	 * Uses the Boldgrid_Backup_I18n class in order to set the domain and to register the hook
 	 * with WordPress.
 	 *
 	 * @since 1.0
 	 * @access private
 	 */
 	private function set_locale() {
-		$plugin_i18n = new Boldgrid_Backup_i18n();
+		$plugin_i18n = new Boldgrid_Backup_I18n();
 
 		$this->loader->add_action( 'plugins_loaded', $plugin_i18n, 'load_plugin_textdomain' );
 	}
@@ -237,8 +239,6 @@ class Boldgrid_Backup {
 	 *
 	 * @since 1.0
 	 * @access private
-	 *
-	 * @return null
 	 */
 	private function define_admin_hooks() {
 		// Instantiate a Boldgrid_Backup_Admin class object.
@@ -250,12 +250,14 @@ class Boldgrid_Backup {
 		$plugin_admin_core = new Boldgrid_Backup_Admin_Core();
 
 		// Add nav menu items.
-		$this->loader->add_action( 'admin_menu', $plugin_admin_core,
+		$this->loader->add_action(
+			'admin_menu', $plugin_admin_core,
 			'add_menu_items'
 		);
 
 		// Add a custom action for admin notices.
-		$this->loader->add_action( 'boldgrid_backup_notice', $plugin_admin_core->notice,
+		$this->loader->add_action(
+			'boldgrid_backup_notice', $plugin_admin_core->notice,
 			'boldgrid_backup_notice', 10, 2
 		);
 
@@ -265,39 +267,46 @@ class Boldgrid_Backup {
 		$this->loader->add_action( 'wp_ajax_boldgrid_backup_get_progress_notice', $plugin_admin_core->in_progress, 'wp_ajax_get_progress_notice' );
 
 		// Add a custom action to handle AJAX callback for creating a backup archive file.
-		$this->loader->add_action( 'wp_ajax_boldgrid_backup_now', $plugin_admin_core,
+		$this->loader->add_action(
+			'wp_ajax_boldgrid_backup_now', $plugin_admin_core,
 			'boldgrid_backup_now_callback'
 		);
 
 		// Add a custom action to handle AJAX callback for archive file download buttons.
-		$this->loader->add_action( 'wp_ajax_download_archive_file', $plugin_admin_core,
+		$this->loader->add_action(
+			'wp_ajax_download_archive_file', $plugin_admin_core,
 			'download_archive_file_callback'
 		);
 
 		// Add an action to perform an auto-backup before an auto-update occurs.
-		$this->loader->add_action( 'pre_auto_update', $plugin_admin_core,
+		$this->loader->add_action(
+			'pre_auto_update', $plugin_admin_core,
 			'boldgrid_backup_now_auto'
 		);
 
 		// Add an action to display an admin notice for a pending rollback.
-		$this->loader->add_action( 'admin_notices', $plugin_admin_core->auto_rollback,
+		$this->loader->add_action(
+			'admin_notices', $plugin_admin_core->auto_rollback,
 			'notice_countdown_show'
 		);
 
 		// Add a custom action to handle AJAX callback for canceling a pending rollback.
-		$this->loader->add_action( 'wp_ajax_boldgrid_cancel_rollback', $plugin_admin_core->auto_rollback,
+		$this->loader->add_action(
+			'wp_ajax_boldgrid_cancel_rollback', $plugin_admin_core->auto_rollback,
 			'wp_ajax_cancel'
 		);
 
 		$this->loader->add_action( 'admin_notices', $plugin_admin_core->auto_rollback, 'notice_backup_show' );
 
 		// Add an action to add a cron job to restore after WordPress Updates, unless canceled.
-		$this->loader->add_action( 'upgrader_process_complete', $plugin_admin_core->auto_rollback,
+		$this->loader->add_action(
+			'upgrader_process_complete', $plugin_admin_core->auto_rollback,
 			'notice_deadline_show', 10, 2
 		);
 
 		// Add a custom action to handle AJAX callback for getting the rollback deadline.
-		$this->loader->add_action( 'wp_ajax_boldgrid_backup_deadline', $plugin_admin_core->auto_rollback,
+		$this->loader->add_action(
+			'wp_ajax_boldgrid_backup_deadline', $plugin_admin_core->auto_rollback,
 			'wp_ajax_get_deadline'
 		);
 
@@ -356,7 +365,7 @@ class Boldgrid_Backup {
 		// Process upload via ajax.
 		$this->loader->add_filter( 'wp_ajax_boldgrid_backup_remote_storage_upload_ftp', $plugin_admin_core->ftp->hooks, 'wp_ajax_upload' );
 		// Add to the settings page.
-		$this->loader->add_filter( 'boldgrid_backup_register_storage_location',  $plugin_admin_core->ftp->hooks, 'register_storage_location' );
+		$this->loader->add_filter( 'boldgrid_backup_register_storage_location', $plugin_admin_core->ftp->hooks, 'register_storage_location' );
 		// Add our "configure ftp" page.
 		$this->loader->add_action( 'admin_menu', $plugin_admin_core->ftp->hooks, 'add_menu_items' );
 		// After updating settings on the settings page, check if we have valid credentials.
@@ -384,8 +393,6 @@ class Boldgrid_Backup {
 		$this->loader->add_action( 'wp_ajax_nopriv_boldgrid_backup_run_jobs', $plugin_admin_core->jobs, 'run' );
 		$this->loader->add_action( 'wp_ajax_nopriv_boldgrid_backup_run_backup', $plugin_admin_core->cron, 'backup' );
 		$this->loader->add_action( 'wp_ajax_nopriv_boldgrid_backup_run_restore', $plugin_admin_core->cron, 'restore' );
-
-		return;
 	}
 
 	/**

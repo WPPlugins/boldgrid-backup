@@ -1,28 +1,29 @@
 <?php
 /**
- * FTP class.
+ * File: class-boldgrid-backup-admin-ftp.php
  *
- * @link  http://www.boldgrid.com
- * @since 1.5.4
+ * @link  https://www.boldgrid.com
+ * @since 1.6.0
  *
  * @package    Boldgrid_Backup
- * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @subpackage Boldgrid_Backup/admin/remote
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
+
+// phpcs:disable WordPress.VIP
 
 /**
- * FTP class.
+ * Class: Boldgrid_Backup_Admin_Ftp
  *
- * @since 1.5.4
+ * @since 1.6.0
  */
 class Boldgrid_Backup_Admin_Ftp {
-
 	/**
 	 * An FTP connection.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access private
 	 * @var    Resource
 	 */
@@ -31,7 +32,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * The core class object.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access private
 	 * @var    Boldgrid_Backup_Admin_Core
 	 */
@@ -40,19 +41,19 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Default port numbers.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    array
 	 */
 	public $default_port = array(
-		'ftp' => 21,
+		'ftp'  => 21,
 		'sftp' => 22,
 	);
 
 	/**
 	 * Default type.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    string
 	 */
@@ -61,7 +62,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Errors.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    array
 	 */
@@ -70,7 +71,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Hooks class.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    Boldgrid_Backup_Admin_Ftp_Hooks
 	 */
@@ -79,7 +80,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * FTP host.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access private
 	 * @var    string
 	 */
@@ -88,7 +89,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Whether or not we have logged in.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    bool
 	 */
@@ -108,7 +109,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Our key / label for ftp.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    string
 	 */
@@ -117,7 +118,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * FTP password.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access private
 	 * @var    string
 	 */
@@ -126,7 +127,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * FTP remote directory.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    string
 	 */
@@ -135,7 +136,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Retention count.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    int $retention_count
 	 */
@@ -144,7 +145,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Default timeout.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    int
 	 */
@@ -153,7 +154,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Our title / label for ftp.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    string
 	 */
@@ -174,7 +175,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Our FTP type, ftp or sftp.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    string
 	 */
@@ -183,7 +184,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * FTP username.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access private
 	 * @var    string
 	 */
@@ -192,7 +193,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Valid types.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    array
 	 */
@@ -201,22 +202,22 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Constructor.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @param Boldgrid_Backup_Admin_Core $core Core class object.
 	 */
 	public function __construct( $core ) {
 		include_once BOLDGRID_BACKUP_PATH . '/vendor/phpseclib/phpseclib/phpseclib/Net/SFTP.php';
 
-		$this->core = $core;
+		$this->core  = $core;
 		$this->hooks = new Boldgrid_Backup_Admin_Ftp_Hooks( $core );
-		$this->page = new Boldgrid_Backup_Admin_Ftp_Page( $core );
+		$this->page  = new Boldgrid_Backup_Admin_Ftp_Page( $core );
 	}
 
 	/**
 	 * Connect to our ftp server.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function connect() {
 		if ( ! empty( $this->connection ) ) {
@@ -242,7 +243,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Create backup directory on remote host.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return bool False when we were unable to create directory.
 	 */
@@ -271,7 +272,14 @@ class Boldgrid_Backup_Admin_Ftp {
 		}
 
 		if ( ! $created ) {
-			$this->errors[] = sprintf( __( 'Unable to create the following directory on FTP server: %1$s', 'boldgrid-backup' ), $this->remote_dir );
+			$this->errors[] = sprintf(
+				// translators: 1: Remote directory path.
+				__(
+					'Unable to create the following directory on FTP server: %1$s',
+					'boldgrid-backup'
+				),
+				$this->remote_dir
+			);
 		}
 
 		return $created;
@@ -280,30 +288,30 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Disconnect from FTP server.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function disconnect() {
 		if ( 'ftp' === $this->type && is_resource( $this->connection ) ) {
 			ftp_close( $this->connection );
 			$this->connection = null;
-			$this->logged_in = false;
+			$this->logged_in  = false;
 		}
 	}
 
 	/**
 	 * Download a backup via FTP.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  string $filename
+	 * @param  string $filename Filename.
 	 * @return bool
 	 */
 	public function download( $filename ) {
 		$this->connect();
 
-		$local_filepath = $this->core->backup_dir->get_path_to( $filename );
+		$local_filepath  = $this->core->backup_dir->get_path_to( $filename );
 		$server_filepath = $this->remote_dir . '/' . $filename;
-		$success = false;
+		$success         = false;
 
 		$this->log_in();
 
@@ -326,7 +334,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Enforce retention.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function enforce_retention() {
 		if ( empty( $this->retention_count ) ) {
@@ -334,7 +342,7 @@ class Boldgrid_Backup_Admin_Ftp {
 		}
 
 		$contents = $this->get_contents( true, $this->remote_dir );
-		$backups = $this->format_raw_contents( $contents );
+		$backups  = $this->format_raw_contents( $contents );
 
 		$count_to_delete = count( $backups ) - $this->retention_count;
 
@@ -342,13 +350,15 @@ class Boldgrid_Backup_Admin_Ftp {
 			return false;
 		}
 
-		usort( $backups, function( $a, $b ) {
-			return $a['time'] < $b['time'] ? -1 : 1;
-		});
+		usort(
+			$backups, function( $a, $b ) {
+				return $a['time'] < $b['time'] ? -1 : 1;
+			}
+		);
 
 		for ( $x = 0; $x < $count_to_delete; $x++ ) {
 			$filename = $backups[ $x ]['filename'];
-			$path = $this->remote_dir . '/' . $filename;
+			$path     = $this->remote_dir . '/' . $filename;
 
 			switch ( $this->type ) {
 				case 'ftp':
@@ -362,7 +372,7 @@ class Boldgrid_Backup_Admin_Ftp {
 			/**
 			 * Remote file deleted due to remote retention settings.
 			 *
-			 * @since 1.5.4
+			 * @since 1.6.0
 			 */
 			do_action(
 				'boldgrid_backup_remote_retention_deleted',
@@ -375,7 +385,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Get our settings from $_POST.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return array
 	 */
@@ -384,43 +394,45 @@ class Boldgrid_Backup_Admin_Ftp {
 
 		$values = array(
 			array(
-				'key' => 'host',
-				'default' => null,
+				'key'      => 'host',
+				'default'  => null,
 				'callback' => 'sanitize_file_name',
 			),
 			array(
-				'key' => 'user',
-				'default' => null,
+				'key'      => 'user',
+				'default'  => null,
 				'callback' => 'sanitize_text_field',
 			),
 			array(
-				'key' => 'pass',
+				'key'     => 'pass',
 				'default' => null,
 			),
 			array(
-				'key' => 'type',
-				'default' => $this->default_type,
+				'key'      => 'type',
+				'default'  => $this->default_type,
 				'callback' => 'sanitize_key',
 			),
 			array(
-				'key' => 'port',
-				'default' => $this->default_port[ $this->default_type ],
+				'key'      => 'port',
+				'default'  => $this->default_port[ $this->default_type ],
 				'callback' => 'intval',
 			),
 			array(
-				'key' => 'retention_count',
-				'default' => $this->retention_count,
+				'key'      => 'retention_count',
+				'default'  => $this->retention_count,
 				'callback' => 'intval',
 			),
 			array(
-				'key' => 'nickname',
-				'default' => '',
+				'key'      => 'nickname',
+				'default'  => '',
 				'callback' => 'stripslashes',
 			),
 		);
 
+		// phpcs:disable WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
+
 		foreach ( $values as $value ) {
-			$key = $value['key'];
+			$key      = $value['key'];
 			$callback = ! empty( $value['callback'] ) ? $value['callback'] : null;
 
 			if ( ! empty( $_POST[ $key ] ) ) {
@@ -437,6 +449,8 @@ class Boldgrid_Backup_Admin_Ftp {
 			}
 		}
 
+		// phpcs:enable WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
+
 		return $data;
 	}
 
@@ -451,9 +465,9 @@ class Boldgrid_Backup_Admin_Ftp {
 	 * # Files / backups that do not belong to this site.
 	 *   See $this->core->archive->is_site_archive().
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  array $conents Raw contents received from this->get_contents.
+	 * @param  array $contents Raw contents received from this->get_contents.
 	 * @return array {
 	 *     An array of backups.
 	 *
@@ -462,7 +476,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	 * }
 	 */
 	public function format_raw_contents( $contents ) {
-		$skips = array( '.', '..' );
+		$skips   = array( '.', '..' );
 		$backups = array();
 
 		if ( ! is_array( $contents ) ) {
@@ -478,16 +492,16 @@ class Boldgrid_Backup_Admin_Ftp {
 				}
 
 				$backups[] = array(
-					'time' => $item['mtime'],
+					'time'     => $item['mtime'],
 					'filename' => $filename,
-					'size' => $item['size'],
+					'size'     => $item['size'],
 				);
 			} else {
 				// Before exploding by space, replace multiple spaces with one space.
 				$item = preg_replace( '!\s+!', ' ', $item );
 
 				$exploded_item = explode( ' ', $item );
-				$count = count( $exploded_item );
+				$count         = count( $exploded_item );
 
 				$filename = $exploded_item[ $count - 1 ];
 				if ( in_array( $filename, $skips, true ) ) {
@@ -496,14 +510,14 @@ class Boldgrid_Backup_Admin_Ftp {
 
 				// Get the timestamp.
 				$month = $exploded_item[ $count - 4 ];
-				$day = $exploded_item[ $count - 3 ];
-				$time = $exploded_item[ $count - 2 ];
-				$time = strtotime( $month . ' ' . $day . ' ' . $time );
+				$day   = $exploded_item[ $count - 3 ];
+				$time  = $exploded_item[ $count - 2 ];
+				$time  = strtotime( $month . ' ' . $day . ' ' . $time );
 
 				$backups[] = array(
-					'time' => $time,
+					'time'     => $time,
 					'filename' => $filename,
-					'size' => $exploded_item[ $count - 5 ],
+					'size'     => $exploded_item[ $count - 5 ],
 				);
 			}
 		}
@@ -521,7 +535,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Get the remote contents / listing.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @param  bool   $raw   Whether to get the raw contents (ftp_rawlist) or not
 	 *                       (ftp_nlist).
@@ -541,7 +555,7 @@ class Boldgrid_Backup_Admin_Ftp {
 				if ( $raw ) {
 					return ftp_rawlist( $this->connection, $dir );
 				} else {
-					return ftp_nlist( $this->connection , $dir );
+					return ftp_nlist( $this->connection, $dir );
 				}
 				break;
 			case 'sftp':
@@ -557,7 +571,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Get settings.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function get_details() {
 		$is_setup = $this->is_setup();
@@ -565,18 +579,18 @@ class Boldgrid_Backup_Admin_Ftp {
 		$settings = $this->core->settings->get_settings();
 
 		return array(
-			'title' => $this->title,
-			'key' => $this->key,
+			'title'     => $this->title,
+			'key'       => $this->key,
 			'configure' => 'admin.php?page=boldgrid-backup-ftp',
-			'is_setup' => $is_setup,
-			'enabled' => ! empty( $settings['remote'][ $this->key ]['enabled'] ) && $settings['remote'][ $this->key ]['enabled'] && $is_setup,
+			'is_setup'  => $is_setup,
+			'enabled'   => ! empty( $settings['remote'][ $this->key ]['enabled'] ) && $settings['remote'][ $this->key ]['enabled'] && $is_setup,
 		);
 	}
 
 	/**
 	 * Init properties.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function init() {
 		if ( ! empty( $this->user ) || ! empty( $this->pass ) || ! empty( $this->host ) ) {
@@ -590,31 +604,31 @@ class Boldgrid_Backup_Admin_Ftp {
 		$configs = array(
 			array(
 				'property' => 'user',
-				'default' => null,
+				'default'  => null,
 			),
 			array(
 				'property' => 'pass',
-				'default' => null,
+				'default'  => null,
 			),
 			array(
 				'property' => 'host',
-				'default' => null,
+				'default'  => null,
 			),
 			array(
 				'property' => 'port',
-				'default' => $this->default_port,
+				'default'  => $this->default_port,
 			),
 			array(
 				'property' => 'type',
-				'default' => $this->default_type,
+				'default'  => $this->default_type,
 			),
 			array(
 				'property' => 'retention_count',
-				'default' => $this->retention_count,
+				'default'  => $this->retention_count,
 			),
 			array(
 				'property' => 'nickname',
-				'default' => $this->title,
+				'default'  => $this->title,
 			),
 		);
 
@@ -636,7 +650,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Determine whether or not FTP is setup.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return bool
 	 */
@@ -654,36 +668,52 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Determine if a set of FTP credentials are valid.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  string $host
-	 * @param  string $user
-	 * @param  string $pass
-	 * @param  int    $port
-	 * @param  string $type
+	 * @param  string $host Hostname.
+	 * @param  string $user Username.
+	 * @param  string $pass Password.
+	 * @param  int    $port Port number.
+	 * @param  string $type Type.
 	 * @return bool
 	 */
 	public function is_valid_credentials( $host, $user, $pass, $port, $type ) {
 		$connection = false;
-		$logged_in = false;
-		$port = intval( $port );
+		$logged_in  = false;
+		$port       = intval( $port );
 
 		// Avoid a really long timeout.
 		if ( 21 === $port && 'sftp' === $type ) {
-			$this->errors[] = sprintf( __( 'Unable to connect to %1$s over port %2$u.', 'boldgrid-backup' ), $host, $port );
+			$this->errors[] = sprintf(
+				// translators: 1: Hostname, 2: Port number.
+				__(
+					'Unable to connect to %1$s over port %2$u.',
+					'boldgrid-backup'
+				),
+				$host,
+				$port
+			);
 			return false;
 		}
 
 		switch ( $type ) {
 			case 'ftp':
-				$connection = @ftp_connect( $host, $port, $this->timeout );
+				$connection = @ftp_connect( $host, $port, $this->timeout ); // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
 				break;
 			case 'sftp':
-				$connection = @new phpseclib\Net\SFTP( $host, $port, $this->timeout );
+				$connection = @new phpseclib\Net\SFTP( $host, $port, $this->timeout ); // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
 				break;
 		}
 		if ( ! $connection ) {
-			$this->errors[] = sprintf( __( 'Unable to connect to %1$s over port %2$u.', 'boldgrid-backup' ), $host, $port );
+			$this->errors[] = sprintf(
+				// translators: 1: Hostname, 2: Port number.
+				__(
+					'Unable to connect to %1$s over port %2$u.',
+					'boldgrid-backup'
+				),
+				$host,
+				$port
+			);
 			return false;
 		}
 
@@ -701,7 +731,9 @@ class Boldgrid_Backup_Admin_Ftp {
 		 * and throw an Exception.
 		 */
 		$error_caught = false;
-		set_error_handler( array( 'Boldgrid_Backup_Admin_Utility', 'handle_error' ) );
+
+		set_error_handler( array( 'Boldgrid_Backup_Admin_Utility', 'handle_error' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+
 		try {
 			switch ( $type ) {
 				case 'ftp':
@@ -714,7 +746,7 @@ class Boldgrid_Backup_Admin_Ftp {
 			}
 		} catch ( Exception $e ) {
 			$this->errors[] = $e->getMessage();
-			$error_caught = true;
+			$error_caught   = true;
 		}
 		restore_error_handler();
 
@@ -728,7 +760,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Log into the FTP server.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return bool
 	 */
@@ -745,7 +777,7 @@ class Boldgrid_Backup_Admin_Ftp {
 
 		switch ( $this->type ) {
 			case 'ftp':
-				$this->logged_in = @ftp_login( $this->connection, $this->user, $this->pass );
+				$this->logged_in = @ftp_login( $this->connection, $this->user, $this->pass ); // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
 				break;
 			case 'sftp':
 				$this->logged_in = $this->connection->login( $this->user, $this->pass );
@@ -764,23 +796,23 @@ class Boldgrid_Backup_Admin_Ftp {
 	 * If the user wants to delete all FTP settings, after we clear the data from
 	 * the options, run this method to clear the properties.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function reset() {
 		$this->host = null;
 		$this->user = null;
 		$this->set_pass( null );
-		$this->port = $this->default_port['ftp'];
+		$this->port            = $this->default_port['ftp'];
 		$this->retention_count = null;
-		$this->type = $this->default_type;
+		$this->type            = $this->default_type;
 	}
 
 	/**
 	 * Set our ftp password.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param string $pass
+	 * @param string $pass Password.
 	 */
 	public function set_pass( $pass ) {
 		$this->pass = $pass;
@@ -789,9 +821,9 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Determine if a backup archive is uploaded to the remote server.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param string $filepath
+	 * @param string $filepath File path.
 	 */
 	public function is_uploaded( $filepath ) {
 		$contents = $this->get_contents( false, $this->remote_dir );
@@ -802,9 +834,9 @@ class Boldgrid_Backup_Admin_Ftp {
 	/**
 	 * Upload a file.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  string $filepath
+	 * @param  string $filepath File path.
 	 * @return bool
 	 */
 	public function upload( $filepath ) {
@@ -842,7 +874,7 @@ class Boldgrid_Backup_Admin_Ftp {
 			 * such as ftp_put(): Quota exceeded. Make sure the user sees the
 			 * last error.
 			 */
-			if ( ! empty( $last_error['message'] ) && ! empty( $last_error['file'] ) && $last_error['file'] === __FILE__ ) {
+			if ( ! empty( $last_error['message'] ) && ! empty( $last_error['file'] ) && __FILE__ === $last_error['file'] ) {
 				$this->errors[] = $last_error['message'];
 			}
 

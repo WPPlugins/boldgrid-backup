@@ -1,21 +1,22 @@
 <?php
 /**
- * The plugin bootstrap file
+ * File: boldgrid-backup.php
  *
+ * The plugin bootstrap file.
  * This file is read by WordPress to generate the plugin information in the plugin
  * admin area. This file also includes all of the dependencies used by the plugin,
  * registers the activation and deactivation functions, and defines a function
  * that starts the plugin.
  *
- * @link http://www.boldgrid.com
- * @since 1.0.1
+ * @link https://www.boldgrid.com
+ * @since 1.0.0
  * @package Boldgrid_Backup
  *
  *          @wordpress-plugin
  *          Plugin Name: BoldGrid Backup
  *          Plugin URI: https://www.boldgrid.com/boldgrid-backup/
  *          Description: BoldGrid Backup provides WordPress backup and restoration with update protection.
- *          Version: 1.6.3
+ *          Version: 1.6.4
  *          Author: BoldGrid
  *          Author URI: https://www.boldgrid.com/
  *          License: GPL-2.0+
@@ -88,17 +89,31 @@ function load_boldgrid_backup() {
 	$exists_composer = file_exists( BOLDGRID_BACKUP_PATH . '/composer.json' );
 	$exists_autoload = file_exists( BOLDGRID_BACKUP_PATH . '/vendor/autoload.php' );
 	if ( $exists_composer && ! $exists_autoload ) {
-		add_action( 'admin_init', function() {
-			deactivate_plugins( 'boldgrid-backup/boldgrid-backup.php', true );
+		add_action(
+			'admin_init', function() {
+				deactivate_plugins( 'boldgrid-backup/boldgrid-backup.php', true );
 
-			add_action( 'admin_notices', function() {
-				?>
-				<div class="notice notice-error is-dismissible">
-					<p><?php _e( '<strong>BoldGrid Backup</strong> has been deactivated because the vendor folder is missing. Please run <strong>composer install</strong>, or contact your host for further assistance.', 'boldgrid-backup' ); ?></p>
-				</div>
-				<?php
-			});
-		});
+				add_action(
+					'admin_notices', function() {
+						?>
+				<div class="notice notice-error is-dismissible"><p>
+						<?php
+						printf(
+							// translators: 1: HTML strong open tag, 2: HTML string close tag.
+							esc_html__(
+								'%1$sBoldGrid Backup%1$s has been deactivated because the vendor folder is missing. Please run %1$scomposer install%2$s, or contact your host for further assistance.',
+								'boldgrid-backup'
+							),
+							'<strong>',
+							'</strong>'
+						);
+						?>
+					</p></div>
+						<?php
+					}
+				);
+			}
+		);
 
 		return false;
 	}
@@ -112,11 +127,11 @@ function load_boldgrid_backup() {
 	// Load Library.
 	$load = new Boldgrid\Library\Util\Load(
 		array(
-			'type' => 'plugin',
-			'file' => plugin_basename( __FILE__ ),
-			'loader' => $loader,
-			'keyValidate' => true,
-			'licenseActivate', false,
+			'type'            => 'plugin',
+			'file'            => plugin_basename( __FILE__ ),
+			'loader'          => $loader,
+			'keyValidate'     => true,
+			'licenseActivate' => false,
 		)
 	);
 

@@ -1,28 +1,29 @@
 <?php
 /**
- * SFTP class.
+ * File: class-boldgrid-backup-admin-sftp.php
  *
- * @link  http://www.boldgrid.com
- * @since 1.5.4
+ * @link  https://www.boldgrid.com
+ * @since 1.6.0
  *
  * @package    Boldgrid_Backup
- * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @subpackage Boldgrid_Backup/admin/remote
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
+
+// phpcs:disable WordPress.VIP
 
 /**
- * SFTP class.
+ * Class: Boldgrid_Backup_Admin_Sftp
  *
- * @since 1.5.4
+ * @since 1.6.0
  */
 class Boldgrid_Backup_Admin_Sftp {
-
 	/**
 	 * An SFTP connection.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access private
 	 * @var    Resource
 	 */
@@ -31,7 +32,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * The core class object.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access private
 	 * @var    Boldgrid_Backup_Admin_Core
 	 */
@@ -40,7 +41,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Hooks class.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access public
 	 * @var    Boldgrid_Backup_Admin_Sftp_Hooks
 	 */
@@ -49,7 +50,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * SFTP host.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access private
 	 * @var    string
 	 */
@@ -58,7 +59,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Whether or not we have logged in.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access public
 	 * @var    bool
 	 */
@@ -67,7 +68,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Our key / label for sftp.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access public
 	 * @var    string
 	 */
@@ -76,7 +77,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * SFTP password.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access private
 	 * @var    string
 	 */
@@ -85,7 +86,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * SFTP port.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access public
 	 * @var    int
 	 */
@@ -94,7 +95,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * SFTP remote directory.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access public
 	 * @var    string
 	 */
@@ -103,7 +104,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Retention count.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access public
 	 * @var    int $retention_count
 	 */
@@ -112,7 +113,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Our title / label for sftp.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access public
 	 * @var    string
 	 */
@@ -121,7 +122,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * SFTP username.
 	 *
-	 * @since  1.5.4
+	 * @since  1.6.0
 	 * @access private
 	 * @var    string
 	 */
@@ -130,7 +131,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Constructor.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @param Boldgrid_Backup_Admin_Core $core Core class object.
 	 */
@@ -138,13 +139,12 @@ class Boldgrid_Backup_Admin_Sftp {
 		include_once BOLDGRID_BACKUP_PATH . '/vendor/phpseclib/phpseclib/phpseclib/Net/SFTP.php';
 
 		$this->core = $core;
-		// $this->hooks = new Boldgrid_Backup_Admin_Sftp_Hooks( $core );
 	}
 
 	/**
 	 * Connect to our sftp server.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function connect() {
 		if ( ! empty( $this->connection ) ) {
@@ -163,7 +163,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Create backup directory on remote host.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return bool False when we were unable to create directory.
 	 */
@@ -185,27 +185,22 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Disconnect from SFTP server.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function disconnect() {
-		if ( $this->connection ) {
-			// sftp_close( $this->connection );
-			// $this->connection = null;
-			// $this->logged_in = false;
-		}
 	}
 
 	/**
 	 * Enforce retention.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function enforce_retention() {
 		if ( empty( $this->retention_count ) ) {
 			return;
 		}
 
-		$backups = array();
+		$backups  = array();
 		$contents = $this->get_contents( true, $this->remote_dir );
 
 		// The contents usually include . and .., so remove 2 from list.
@@ -217,9 +212,11 @@ class Boldgrid_Backup_Admin_Sftp {
 
 		$backups = $this->format_raw_contents( $contents );
 
-		usort( $backups, function( $a, $b ) {
-			return $a['time'] < $b['time'] ? -1 : 1;
-		});
+		usort(
+			$backups, function( $a, $b ) {
+				return $a['time'] < $b['time'] ? -1 : 1;
+			}
+		);
 
 		for ( $x = 0; $x < $count_to_delete; $x++ ) {
 			$filename = $backups[ $x ]['filename'];
@@ -228,7 +225,7 @@ class Boldgrid_Backup_Admin_Sftp {
 			/**
 			 * Remote file deleted due to remote retention settings.
 			 *
-			 * @since 1.5.4
+			 * @since 1.6.0
 			 */
 			do_action(
 				'boldgrid_backup_remote_retention_deleted',
@@ -244,9 +241,9 @@ class Boldgrid_Backup_Admin_Sftp {
 	 * This method takes in raw contents and returns an array of backups, with
 	 * keys defining timestamp and filename.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  array $conents Raw contents received from this->get_contents.
+	 * @param  array $contents Raw contents received from this->get_contents.
 	 * @return array {
 	 *     An array of backups.
 	 *
@@ -255,7 +252,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	 * }
 	 */
 	public function format_raw_contents( $contents ) {
-		$skips = array( '.', '..' );
+		$skips   = array( '.', '..' );
 		$backups = array();
 
 		if ( ! is_array( $contents ) ) {
@@ -275,12 +272,12 @@ class Boldgrid_Backup_Admin_Sftp {
 
 			// Get the timestamp.
 			$month = $exploded_item[ $count - 4 ];
-			$day = $exploded_item[ $count - 3 ];
-			$time = $exploded_item[ $count - 2 ];
-			$time = strtotime( $month . ' ' . $day . ' ' . $time );
+			$day   = $exploded_item[ $count - 3 ];
+			$time  = $exploded_item[ $count - 2 ];
+			$time  = strtotime( $month . ' ' . $day . ' ' . $time );
 
 			$backups[] = array(
-				'time' => $time,
+				'time'     => $time,
 				'filename' => $filename,
 			);
 		}
@@ -291,7 +288,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Get the remote contents / listing.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @param  bool   $raw   Whether to get the raw contents (sftp_rawlist) or not
 	 *                       (sftp_nlist).
@@ -315,24 +312,24 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Get settings.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function get_details() {
 		$settings = $this->core->settings->get_settings();
 
 		return array(
-			'title' => $this->title,
-			'key' => $this->key,
+			'title'     => $this->title,
+			'key'       => $this->key,
 			'configure' => 'admin.php?page=boldgrid-backup-sftp',
-			'is_setup' => $this->is_setup(),
-			'enabled' => ! empty( $settings['remote'][ $this->key ]['enabled'] ) && $settings['remote'][ $this->key ]['enabled'] && $this->is_setup(),
+			'is_setup'  => $this->is_setup(),
+			'enabled'   => ! empty( $settings['remote'][ $this->key ]['enabled'] ) && $settings['remote'][ $this->key ]['enabled'] && $this->is_setup(),
 		);
 	}
 
 	/**
 	 * Init properties.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function init() {
 		if ( ! empty( $this->user ) || ! empty( $this->pass ) || ! empty( $this->host ) ) {
@@ -351,7 +348,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Determine whether or not SFTP is setup.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return bool
 	 */
@@ -365,12 +362,12 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Determine if a set of SFTP credentials are valid.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  string $host
-	 * @param  string $user
-	 * @param  string $pass
-	 * @param  int    $port
+	 * @param  string $host Hostname.
+	 * @param  string $user Username.
+	 * @param  string $pass Password.
+	 * @param  int    $port Port number.
 	 * @return bool
 	 */
 	public function is_valid_credentials( $host, $user, $pass, $port ) {
@@ -379,21 +376,19 @@ class Boldgrid_Backup_Admin_Sftp {
 			return false;
 		}
 
-		$logged_in = @$connection->login( $user, $pass );
+		$logged_in = @$connection->login( $user, $pass ); // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
 		if ( ! $logged_in ) {
-			// sftp_close( $connection );
 			$this->errors[] = __( 'Unable to connect and log in.', 'boldgrid-backup' );
 			return false;
 		}
 
-		// sftp_close( $connection );
 		return true;
 	}
 
 	/**
 	 * Log into the SFTP server.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return bool
 	 */
@@ -414,7 +409,11 @@ class Boldgrid_Backup_Admin_Sftp {
 	}
 
 	/**
+	 * Is file uploaded?
 	 *
+	 * @since 1.6.0
+	 *
+	 * @param string $filepath File path.
 	 */
 	public function is_uploaded( $filepath ) {
 		$contents = $this->get_contents( false, $this->remote_dir );
@@ -425,7 +424,7 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Generate the submenu page for our SFTP Settings page.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function submenu_page() {
 		wp_enqueue_style( 'boldgrid-backup-admin-hide-all' );
@@ -434,10 +433,10 @@ class Boldgrid_Backup_Admin_Sftp {
 
 		$settings = $this->core->settings->get_settings();
 
-		$host = ! empty( $settings['remote'][ $this->key ]['host'] ) ? $settings['remote'][ $this->key ]['host'] : null;
-		$user = ! empty( $settings['remote'][ $this->key ]['user'] ) ? $settings['remote'][ $this->key ]['user'] : null;
-		$pass = ! empty( $settings['remote'][ $this->key ]['pass'] ) ? $settings['remote'][ $this->key ]['pass'] : null;
-		$port = ! empty( $settings['remote'][ $this->key ]['port'] ) ? $settings['remote'][ $this->key ]['port'] : $this->port;
+		$host            = ! empty( $settings['remote'][ $this->key ]['host'] ) ? $settings['remote'][ $this->key ]['host'] : null;
+		$user            = ! empty( $settings['remote'][ $this->key ]['user'] ) ? $settings['remote'][ $this->key ]['user'] : null;
+		$pass            = ! empty( $settings['remote'][ $this->key ]['pass'] ) ? $settings['remote'][ $this->key ]['pass'] : null;
+		$port            = ! empty( $settings['remote'][ $this->key ]['port'] ) ? $settings['remote'][ $this->key ]['port'] : $this->port;
 		$retention_count = ! empty( $settings['remote'][ $this->key ]['retention_count'] ) ? $settings['remote'][ $this->key ]['retention_count'] : $this->retention_count;
 
 		include BOLDGRID_BACKUP_PATH . '/admin/partials/remote/sftp.php';
@@ -446,12 +445,14 @@ class Boldgrid_Backup_Admin_Sftp {
 	/**
 	 * Process the user's request to update their SFTP settings.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function submenu_page_save() {
 		if ( ! current_user_can( 'update_plugins' ) ) {
 			return false;
 		}
+
+		// phpcs:disable WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
 
 		if ( empty( $_POST ) ) {
 			return false;
@@ -470,9 +471,9 @@ class Boldgrid_Backup_Admin_Sftp {
 			$settings['remote'][ $this->key ] = array();
 			update_site_option( 'boldgrid_backup_settings', $settings );
 
-			$this->host = null;
-			$this->user = null;
-			$this->pass = null;
+			$this->host            = null;
+			$this->user            = null;
+			$this->pass            = null;
 			$this->retention_count = null;
 			$this->disconnect();
 
@@ -511,14 +512,16 @@ class Boldgrid_Backup_Admin_Sftp {
 			update_site_option( 'boldgrid_backup_settings', $settings );
 			do_action( 'boldgrid_backup_notice', __( 'Settings saved.', 'boldgrid-backup' ), 'notice updated is-dismissible' );
 		}
+
+		// phpcs:enable WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
 	}
 
 	/**
 	 * Upload a file.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
-	 * @param  string $filepath
+	 * @param  string $filepath File path.
 	 * @return bool
 	 */
 	public function upload( $filepath ) {
@@ -533,7 +536,14 @@ class Boldgrid_Backup_Admin_Sftp {
 
 		$has_remote_dir = $this->create_backup_dir();
 		if ( ! $has_remote_dir ) {
-			$this->errors[] = sprint_f( __( 'Unable to create the following directory on SFTP server: %1$s', 'boldgrid-backup' ), $this->remote_dir );
+			$this->errors[] = sprint_f(
+				// translators: 1: Remote directory path.
+				__(
+					'Unable to create the following directory on SFTP server: %1$s',
+					'boldgrid-backup'
+				),
+				$this->remote_dir
+			);
 			return false;
 		}
 

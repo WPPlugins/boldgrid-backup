@@ -1,24 +1,29 @@
 <?php
 /**
- * Archive Browser class.
+ * File: class-boldgrid-backup-admin-archive-browser.php
  *
- * @link  http://www.boldgrid.com
- * @since 1.5.2
+ * @link       https://www.boldgrid.com
+ * @since      1.5.2
  *
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
+ */
+
+/*
+ * AJAX callback functions in this class have their nonce verified by authorize() in this class.
+ *
+ * phpcs:disable WordPress.VIP, WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
  */
 
 /**
- * BoldGrid Backup Admin Archive Browser Class.
+ * Class: Boldgrid_Backup_Admin_Archive_Browser
  *
  * @since 1.5.2
  */
 class Boldgrid_Backup_Admin_Archive_Browser {
-
 	/**
 	 * The core class object.
 	 *
@@ -45,7 +50,7 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 	 * Many of the ajax handlers in this method require the same
 	 * current_user_can() and check_ajax_referer() checks.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function authorize() {
 		if ( ! current_user_can( 'update_plugins' ) ) {
@@ -53,7 +58,7 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 		}
 
 		if ( ! check_ajax_referer( 'boldgrid_backup_remote_storage_upload', 'security', false ) ) {
-			wp_send_json_error( __( 'Invalid nonce.', 'boldgrid-backup' ) );
+			wp_send_json_error( __( 'Invalid nonce; security check failed.', 'boldgrid-backup' ) );
 		}
 	}
 
@@ -63,7 +68,7 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 	 * When a user clicks to "View details" of a database dump, this
 	 * method will create a table showing all the tables in that backup.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @param  string $filepath Zip file.
 	 * @param  string $file     Sql file name.
@@ -71,12 +76,13 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 	 */
 	public function get_sql_details( $filepath, $file ) {
 		$tables_with_records = $this->core->db_dump->get_insert_count( $filepath, $file );
-		$prefixed_tables = $this->core->db_get->prefixed_count();
+		$prefixed_tables     = $this->core->db_get->prefixed_count();
 
-		$in_backup = __( '# Records in this backup', 'boldgrid-backup' );
+		$in_backup  = __( '# Records in this backup', 'boldgrid-backup' );
 		$in_current = __( '# Records in current database', 'boldgrid-backup' );
 
-		$return = sprintf( '
+		$return = sprintf(
+			'
 			<table class="wp-list-table fixed striped widefat">
 			<thead>
 				<tr>
@@ -133,13 +139,12 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 
 		$dump_file = $this->core->get_dump_file( $filepath );
 
-		// An array of files not to show in the archive browser.
+		/*
+		 * An array of files not to show in the archive browser.
+		 * If this is our database dump file, skip over it. We have another section of the archive
+		 * details page that will help with restoring a dump file.
+		 */
 		$no_show = array(
-			/*
-			 * If this is our database dump file, skip over it. We have another
-			 * section of the archive details page that will help with restoring
-			 * a dump file.
-			 */
 			basename( $dump_file ),
 			basename( $this->core->archive->log_filepath ),
 		);
@@ -150,7 +155,7 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 
 		$contents = $zip->browse( $filepath, $dir );
 
-		$tr = '';
+		$tr              = '';
 		$empty_directory = '<tr><td colspan="3">' . __( 'Empty directory', 'boldgrid-backup' ) . '</td></tr>';
 
 		$table = sprintf(
@@ -200,7 +205,7 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 
 		$filename = ! empty( $_POST['filename'] ) ? sanitize_file_name( $_POST['filename'] ) : false;
 		$filepath = $this->core->backup_dir->get_path_to( $filename );
-		$file = ! empty( $_POST['file'] ) ? trim( strip_tags( $_POST['file'] ) ) : false;
+		$file     = ! empty( $_POST['file'] ) ? trim( strip_tags( $_POST['file'] ) ) : false;
 		if ( empty( $filepath ) || empty( $file ) ) {
 			wp_send_json_error( __( 'Invalid file / filepath.', 'boldgrid-backup' ) );
 		}
@@ -227,28 +232,30 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 	 * This handles an ajax call for restoring a dump from the archive details
 	 * page.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function wp_ajax_restore_db() {
 		$this->authorize();
 
 		$filename = ! empty( $_POST['filename'] ) ? sanitize_file_name( $_POST['filename'] ) : false;
 		$filepath = $this->core->backup_dir->get_path_to( $filename );
-		$file = ! empty( $_POST['file'] ) ? trim( strip_tags( $_POST['file'] ) ) : false;
+		$file     = ! empty( $_POST['file'] ) ? trim( strip_tags( $_POST['file'] ) ) : false;
 		if ( empty( $filepath ) || empty( $file ) ) {
 			wp_send_json_error( __( 'Invalid file / filepath.', 'boldgrid-backup' ) );
 		}
 
 		$importer = new Boldgrid_Backup_Admin_Db_Import( $this->core );
-		$success = $importer->import_from_archive( $filepath, $file );
+		$success  = $importer->import_from_archive( $filepath, $file );
 
 		if ( ! $success ) {
 			$this->core->notice->add_user_notice(
+				// translators: 1: Filename 2: File path.
 				sprintf( __( 'Error, unable to import database %1$s from %2$s.', 'boldgrid-backup' ), $file, $filepath ),
 				$this->core->notice->lang['dis_error']
 			);
 		} else {
 			$this->core->notice->add_user_notice(
+				// translators: 1: Filename 2: File path.
 				sprintf( __( 'Success! Database %1$s imported from %2$s.', 'boldgrid-backup' ), $file, $filepath ),
 				$this->core->notice->lang['dis_success']
 			);
@@ -261,14 +268,14 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 	 * This method handles the ajax call of "View details" for a database on the
 	 * archive details page.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function wp_ajax_view_db() {
 		$this->authorize();
 
 		$filename = ! empty( $_POST['filename'] ) ? sanitize_file_name( $_POST['filename'] ) : false;
 		$filepath = $this->core->backup_dir->get_path_to( $filename );
-		$file = ! empty( $_POST['file'] ) ? trim( strip_tags( $_POST['file'] ) ) : false;
+		$file     = ! empty( $_POST['file'] ) ? trim( strip_tags( $_POST['file'] ) ) : false;
 		if ( empty( $filename ) || empty( $filepath ) || empty( $file ) ) {
 			wp_send_json_error( __( 'Invalid file / filepath.', 'boldgrid-backup' ) );
 		}

@@ -1,20 +1,25 @@
 <?php
 /**
- * Provide a admin area view for the plugin
+ * File: boldgrid-backup-admin-backup.php
  *
  * This file is used to markup the admin-facing aspects of the plugin.
  *
- * @link http://www.boldgrid.com
+ * @link https://www.boldgrid.com
  * @since 1.0
  *
- * @package Boldgrid_Backup
+ * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin/partials
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
-defined( 'WPINC' ) ? : die;
+// phpcs:disable WordPress.VIP
 
-$is_restore = ! empty( $_POST['restore_now'] ) && '1' === $_POST['restore_now'];
-$is_success = ! empty( $archive_info ) && empty( $archive_info['error'] );
+defined( 'WPINC' ) || die;
+
+$is_restore   = ! empty( $_POST['restore_now'] ) && '1' === $_POST['restore_now']; // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
+$is_success   = ! empty( $archive_info ) && empty( $archive_info['error'] );
 $redirect_url = admin_url( 'admin.php?page=boldgrid-backup' );
 
 /*
@@ -33,7 +38,6 @@ $redirect_url = admin_url( 'admin.php?page=boldgrid-backup' );
  * @since 1.6.0
  */
 if ( $is_restore && $is_success ) {
-
 	/*
 	 * After restoration, redirect user to the backups page.
 	 *
@@ -51,7 +55,9 @@ if ( $is_restore && $is_success ) {
 	 * to see it. We'll take care of the refresh for the user.
 	 */
 	if ( ! wp_doing_ajax() ) {
-		printf( '<script type="text/javascript">window.location.href = "%1$s";</script>', $redirect_url );
+		?>
+		<script type="text/javascript">window.location.href = "<?php echo esc_url( $redirect_url ); ?>";</script>
+		<?php
 		return;
 	}
 }
@@ -75,9 +81,10 @@ $core->archive->init( $archive_info['filepath'] );
  */
 
 // Create a link to the settings page.
-$url = admin_url( 'admin.php?page=boldgrid-backup-settings' );
+$url                = admin_url( 'admin.php?page=boldgrid-backup-settings' );
 $settings_page_link = sprintf(
 	wp_kses(
+		// translators: 1: URL address.
 		__( 'See <a href="%s">Settings for BoldGrid Backup</a> for details.', 'boldgrid-backup' ),
 		array( 'a' => array( 'href' => array() ) )
 	),
@@ -88,7 +95,7 @@ if ( ! empty( $archive_info ) ) {
 
 	if ( ! empty( $archive_info['dryrun'] ) ) {
 		$message = array(
-			'class' => 'notice notice-info is-dismissible',
+			'class'   => 'notice notice-info is-dismissible',
 			'message' => sprintf( '<p>%1$s</p>', esc_html__( 'This was a dry run test', 'boldgrid-backup' ) ),
 		);
 	}
@@ -108,8 +115,9 @@ if ( ! empty( $archive_info ) ) {
 	 */
 	if ( $is_success ) {
 		$message = array(
-			'class' => 'notice notice-success is-dismissible boldgrid-backup-complete',
-			'message' => sprintf( '
+			'class'   => 'notice notice-success is-dismissible boldgrid-backup-complete',
+			'message' => sprintf(
+				'
 					<h2 class="header-notice">%1$s - %2$s</h2>
 					<p>%3$s <a href="%4$s">%5$s</a></p>
 				',
@@ -122,37 +130,42 @@ if ( ! empty( $archive_info ) ) {
 		);
 	} else {
 		$message = array(
-			'class' => 'notice notice-error is-dismissible',
+			'class'   => 'notice notice-error is-dismissible',
 			'message' => esc_html( $archive_info['error'] ),
-			'header' => sprintf(
+			'header'  => sprintf(
 				'%1$s - %2$s',
 				__( 'BoldGrid Backup', 'boldgrid-backup' ),
-				empty( $_POST['restore_now'] ) ? __( 'Error creating archive', 'boldgrid-backup' ) : __( 'Error restoring archive', 'boldgrid-backup' )
+				empty( $_POST['restore_now'] ) ? // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
+					__( 'Error creating archive', 'boldgrid-backup' ) :
+					__( 'Error restoring archive', 'boldgrid-backup' )
 			),
 		);
 	}
 } else {
 	$message = array(
-		'class' => 'notice notice-error is-dismissible',
-		'message' => sprintf('
+		'class'   => 'notice notice-error is-dismissible',
+		'message' => sprintf(
+			'
 			<p>%1$s</p>
 			%2$s
 			%3$s
 			%4$s %5$s',
-			/* 1 */ $is_restore ? esc_html__( 'There was an error restoring the selected backup archive file', 'boldgrid-backup' ) : esc_html__( 'There was an error creating a backup archive file', 'boldgrid-backup' ),
-			/* 2 */ empty( $archive_info['filepath'] )        ? '' : '<p>' . sprintf( esc_html__( 'File Path: %s', 'boldgrid-backup' ), $archive_info['filepath'] ) . '</p>',
-			/* 3 */ empty( $archive_info['error'] )           ? '' : '<p>' . $archive_info['error'] . '</p>',
-			/* 4 */ ! isset( $archive_info['error_message'] ) ? '' : '<p>' . sprintf( __( 'Error Details: %s', 'boldgrid-backup' ), $archive_info['error_message'] ),
-			/* 5 */ isset( $archive_info['error_message'] ) && isset( $archive_info['error_code'] ) ? ' (' . $archive_info['error_code'] . ')' : ''
+			$is_restore ? esc_html__( 'There was an error restoring the selected backup archive file', 'boldgrid-backup' ) : esc_html__( 'There was an error creating a backup archive file', 'boldgrid-backup' ),
+			// translators: 1: File path.
+			empty( $archive_info['filepath'] ) ? '' : '<p>' . sprintf( esc_html__( 'File Path: %s', 'boldgrid-backup' ), $archive_info['filepath'] ) . '</p>',
+			empty( $archive_info['error'] ) ? '' : '<p>' . $archive_info['error'] . '</p>',
+			// translators: 1: Error message.
+			! isset( $archive_info['error_message'] ) ? '' : '<p>' . sprintf( __( 'Error Details: %s', 'boldgrid-backup' ), $archive_info['error_message'] ),
+			isset( $archive_info['error_message'] ) && isset( $archive_info['error_code'] ) ? ' (' . $archive_info['error_code'] . ')' : ''
 		),
 	);
 }
 
 if ( ! isset( $message ) ) {
 	$message = array(
-		'class' => 'notice notice-error is-dismissible',
+		'class'   => 'notice notice-error is-dismissible',
 		'message' => __( 'Unknown error.', 'boldgrid-backup' ),
-		'header' => __( 'BoldGrid Backup', 'boldgrid-backup' ),
+		'header'  => __( 'BoldGrid Backup', 'boldgrid-backup' ),
 	);
 }
 

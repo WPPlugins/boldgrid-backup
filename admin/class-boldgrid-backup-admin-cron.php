@@ -1,19 +1,21 @@
 <?php
 /**
- * The admin-specific cron functionality of the plugin
+ * File: class-boldgrid-backup-admin-cron.php
  *
- * @link http://www.boldgrid.com
+ * @link https://www.boldgrid.com
  * @since 1.2
  *
- * @package Boldgrid_Backup
+ * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright BoldGrid.com
- * @version $Id$
- * @author BoldGrid.com <wpb@boldgrid.com>
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP
+
 /**
- * BoldGrid Backup admin cron class.
+ * Class: Boldgrid_Backup_Admin_Cron
  *
  * @since 1.2
  */
@@ -28,12 +30,12 @@ class Boldgrid_Backup_Admin_Cron {
 	private $core;
 
 	/**
-	 * Path to run_jobs.php
+	 * Path to run-jobs.php
 	 *
 	 * @since 1.5.2
 	 * @var   string
 	 */
-	public $run_jobs = 'cron/run_jobs.php';
+	public $run_jobs = 'cron/run-jobs.php';
 
 	/**
 	 * A cron secret used to validate unauthenticated crontab jobs.
@@ -51,7 +53,7 @@ class Boldgrid_Backup_Admin_Cron {
 	 *
 	 * @var string
 	 */
-	public $crontab_version = '1.6.1';
+	public $crontab_version = '1.6.4';
 
 	/**
 	 * Constructor.
@@ -75,7 +77,7 @@ class Boldgrid_Backup_Admin_Cron {
 	 * @see BoldGrid_Backup_Admin_Core::get_backup_identifier()
 	 * @see BoldGrid_Backup_Admin_Cron::get_cron_secret()
 	 *
-	 * @param  array $settings
+	 * @param  array $settings BoldGrid Backup settings.
 	 * @return bool  Success.
 	 */
 	public function add_cron_entry( $settings = array() ) {
@@ -91,13 +93,13 @@ class Boldgrid_Backup_Admin_Cron {
 
 		// Create an array of days index names.
 		$days = array(
-			'dow_sunday' => 0,
-			'dow_monday' => 1,
-			'dow_tuesday' => 2,
+			'dow_sunday'    => 0,
+			'dow_monday'    => 1,
+			'dow_tuesday'   => 2,
 			'dow_wednesday' => 3,
-			'dow_thursday' => 4,
-			'dow_friday' => 5,
-			'dow_saturday' => 6,
+			'dow_thursday'  => 4,
+			'dow_friday'    => 5,
+			'dow_saturday'  => 6,
 		);
 
 		// Add scheduled days to the list.
@@ -157,26 +159,26 @@ class Boldgrid_Backup_Admin_Cron {
 	 *
 	 * @since 1.6.0
 	 *
-	 * @param  array $settings
+	 * @param  array $settings BoldGrid Backup settings.
 	 * @return bool
 	 */
 	public function add_all_crons( $settings ) {
 		$success = false;
 
 		$scheduler = ! empty( $settings['scheduler'] ) ? $settings['scheduler'] : null;
-		$schedule = ! empty( $settings['schedule'] ) ? $settings['schedule'] : null;
+		$schedule  = ! empty( $settings['schedule'] ) ? $settings['schedule'] : null;
 
 		if ( 'cron' === $scheduler && $this->core->scheduler->is_available( $scheduler ) && ! empty( $schedule ) ) {
 			$this->core->scheduler->clear_all_schedules();
 
-			$scheduled = $this->add_cron_entry( $settings );
+			$scheduled      = $this->add_cron_entry( $settings );
 			$jobs_scheduled = $this->schedule_jobs();
 
 			$success = $scheduled && $jobs_scheduled;
 
 			if ( $success ) {
 				$settings['crontab_version'] = $this->crontab_version;
-				$settings['cron_secret'] = $this->get_cron_secret();
+				$settings['cron_secret']     = $this->get_cron_secret();
 				update_site_option( 'boldgrid_backup_settings', $settings );
 			}
 		}
@@ -196,12 +198,10 @@ class Boldgrid_Backup_Admin_Cron {
 	 * @see Boldgrid_Backup_Admin_Test::is_windows()
 	 * @see BoldGrid_Backup_Admin_Core::get_backup_identifier()
 	 * @see BoldGrid_Backup_Admin_Cron::get_cron_secret()
-	 *
-	 * @return null
 	 */
 	public function add_restore_cron() {
 		$pending_rollback = get_site_option( 'boldgrid_backup_pending_rollback' );
-		$archives = $this->core->get_archive_list();
+		$archives         = $this->core->get_archive_list();
 
 		// Use the first key to get info on the most recent archive.
 		$archive_key = 0;
@@ -264,8 +264,6 @@ class Boldgrid_Backup_Admin_Cron {
 
 			update_site_option( 'boldgrid_backup_pending_rollback', $pending_rollback );
 		}
-
-		return;
 	}
 
 	/**
@@ -457,8 +455,8 @@ class Boldgrid_Backup_Admin_Cron {
 		 * conditionals below.
 		 *
 		 * As of @1.5.2, you can pass any other string to this method, such as
-		 * "cron/run_jobs.php", so that the pattern will become
-		 * /home/user/public_html/wp-content/plugins/boldgrid-backup/cron/run_jobs.php
+		 * "cron/run-jobs.php", so that the pattern will become
+		 * /home/user/public_html/wp-content/plugins/boldgrid-backup/cron/run-jobs.php
 		 *
 		 * As of @1.6.0 you can pass true as the $mode so that nothing else is
 		 * added to the pattern and ALL crons for this site will be removed.
@@ -497,7 +495,7 @@ class Boldgrid_Backup_Admin_Cron {
 
 			foreach ( $crontab_exploded as $line ) {
 				if ( false === strpos( $line, $pattern ) ) {
-					$line = trim( $line );
+					$line     = trim( $line );
 					$crontab .= $line . "\n";
 				}
 			}
@@ -541,8 +539,8 @@ class Boldgrid_Backup_Admin_Cron {
 	 *
 	 * @since 1.6.0
 	 *
-	 * @param  string $entry
-	 * @return bool   True if the entry does not exist or was deleted successfully.
+	 * @param  string $entry Crontab entry.
+	 * @return bool True if the entry does not exist or was deleted successfully.
 	 */
 	public function entry_delete( $entry ) {
 		if ( ! $this->entry_exists( $entry ) ) {
@@ -551,7 +549,9 @@ class Boldgrid_Backup_Admin_Cron {
 
 		$all_entries = $this->get_all();
 
-		if ( ( $key = array_search( $entry, $all_entries ) ) !== false ) {
+		$key = array_search( $entry, $all_entries, true );
+
+		if ( false !== $key ) {
 			unset( $all_entries[ $key ] );
 		}
 
@@ -565,13 +565,13 @@ class Boldgrid_Backup_Admin_Cron {
 	 *
 	 * @since 1.6.0
 	 *
-	 * @param  string $entry
+	 * @param  string $entry Crontab entry.
 	 * @return bool
 	 */
 	public function entry_exists( $entry ) {
 		$all_entries = $this->get_all();
 
-		return false !== array_search( $entry, $all_entries );
+		return false !== array_search( $entry, $all_entries, true );
 	}
 
 	/**
@@ -583,7 +583,6 @@ class Boldgrid_Backup_Admin_Cron {
 	 * @return mixed
 	 */
 	public function get_all( $raw = false ) {
-
 		/*
 		 * Cron is not available on Windows.
 		 *
@@ -642,16 +641,16 @@ class Boldgrid_Backup_Admin_Cron {
 	public function get_schedule( $cron_line ) {
 		// Initialize $schedule.
 		$schedule = array(
-			'dow_sunday' => 0,
-			'dow_monday' => 0,
-			'dow_tuesday' => 0,
+			'dow_sunday'    => 0,
+			'dow_monday'    => 0,
+			'dow_tuesday'   => 0,
 			'dow_wednesday' => 0,
-			'dow_thursday' => 0,
-			'dow_friday' => 0,
-			'dow_saturday' => 0,
-			'tod_h' => null,
-			'tod_m' => null,
-			'tod_a' => null,
+			'dow_thursday'  => 0,
+			'dow_friday'    => 0,
+			'dow_saturday'  => 0,
+			'tod_h'         => null,
+			'tod_m'         => null,
+			'tod_a'         => null,
 		);
 
 		if ( empty( $cron_line ) ) {
@@ -686,28 +685,28 @@ class Boldgrid_Backup_Admin_Cron {
 			$days = explode( ',', $matches[0][4] );
 			foreach ( $days as $day ) {
 				switch ( $day ) {
-					case 0 :
+					case 0:
 						$schedule['dow_sunday'] = 1;
 						break;
-					case 1 :
+					case 1:
 						$schedule['dow_monday'] = 1;
 						break;
-					case 2 :
+					case 2:
 						$schedule['dow_tuesday'] = 1;
 						break;
-					case 3 :
+					case 3:
 						$schedule['dow_wednesday'] = 1;
 						break;
-					case 4 :
+					case 4:
 						$schedule['dow_thursday'] = 1;
 						break;
-					case 5 :
+					case 5:
 						$schedule['dow_friday'] = 1;
 						break;
-					case 6 :
+					case 6:
 						$schedule['dow_saturday'] = 1;
 						break;
-					default :
+					default:
 						break;
 				}
 			}
@@ -726,8 +725,7 @@ class Boldgrid_Backup_Admin_Cron {
 	public function print_cron_report( $archive_info ) {
 		// Validate mode.
 		if ( empty( $archive_info['mode'] ) ) {
-			esc_html_e( 'Error: A mode was not specified.', 'boldgrid-backup' );
-			wp_die();
+			wp_die( esc_html__( 'Error: A mode was not specified.', 'boldgrid-backup' ) );
 		}
 
 		$valid_modes = array(
@@ -737,23 +735,24 @@ class Boldgrid_Backup_Admin_Cron {
 
 		if ( ! in_array( $archive_info['mode'], $valid_modes, true ) ) {
 			printf(
+				// translators: 1: Archive mode ("backup" or "restore").
 				esc_html__( 'Error: Invalid mode "%s".', 'boldgrid-backup' ),
-				$archive_info['mode']
+				$archive_info['mode'] // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
 			);
 			wp_die();
 		}
 
 		// Create action name.
 		switch ( $archive_info['mode'] ) {
-			case 'backup' :
+			case 'backup':
 				$action_name = 'creating';
 				break;
 
-			case 'restore' :
+			case 'restore':
 				$action_name = 'restoring';
 				break;
 
-			default :
+			default:
 				$action_name = 'handling';
 				break;
 		}
@@ -763,96 +762,88 @@ class Boldgrid_Backup_Admin_Cron {
 			// Error.
 			printf(
 				esc_html__( 'There was an error $s backup archive file.', 'boldgrid-backup' ),
-				$action_name
-			);
-
-			echo PHP_EOL;
+				$action_name // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+			) . PHP_EOL;
 
 			printf(
+				// translators: 1: Error message.
 				esc_html__( 'Error: %s', 'boldgrid-backup' ),
-				$archive_info['error']
-			);
-
-			echo PHP_EOL;
+				$archive_info['error'] // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+			) . PHP_EOL;
 
 			if ( isset( $archive_info['error_message'] ) ) {
 				printf(
+					// translators: 1: Error message.
 					esc_html__( 'Error Message: %s', 'boldgrid-backup' ),
-					$archive_info['error_message']
+					$archive_info['error_message'] // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
 				);
 			}
 
 			if ( isset( $archive_info['error_code'] ) ) {
 				printf(
 					' (%s)',
-					$archive_info['error_code']
-				);
+					esc_html( $archive_info['error_code'] )
+				) . PHP_EOL;
 			}
-
-			echo PHP_EOL;
 		} elseif ( ! empty( $archive_info['filesize'] ) || ! empty( $archive_info['dryrun'] ) ) {
 			// Dry run.
 			if ( ! empty( $archive_info['filepath'] ) ) {
 				printf(
+					// translators: 1: File path.
 					esc_html__( 'File Path: %s', 'boldgrid-backup' ),
-					$archive_info['filepath']
-				);
-
-				echo PHP_EOL;
+					$archive_info['filepath'] // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+				) . PHP_EOL;
 			}
 
 			if ( ! empty( $archive_info['filesize'] ) ) {
 				printf(
+					// translators: 1: File size.
 					esc_html__( 'File Size: %s', 'boldgrid-backup' ),
-					Boldgrid_Backup_Admin_Utility::bytes_to_human( $archive_info['filesize'] )
-				);
-
-				echo PHP_EOL;
+					Boldgrid_Backup_Admin_Utility::bytes_to_human( $archive_info['filesize'] ) // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+				) . PHP_EOL;
 			}
 
 			if ( ! empty( $archive_info['total_size'] ) ) {
 				printf(
+					// translators: 1: Total backup size.
 					esc_html__( 'Total size: %s', 'boldgrid-backup' ),
-					Boldgrid_Backup_Admin_Utility::bytes_to_human( $archive_info['total_size'] )
-				);
-
-				echo PHP_EOL;
+					Boldgrid_Backup_Admin_Utility::bytes_to_human( $archive_info['total_size'] ) // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+				) . PHP_EOL;
 			}
 
 			if ( ! empty( $archive_info['compressor'] ) ) {
 				printf(
+					// translators: 1: Compressor name.
 					esc_html__( 'Compressor: %s', 'boldgrid-backup' ),
-					$archive_info['compressor']
-				);
-
-				echo PHP_EOL;
+					$archive_info['compressor'] // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+				) . PHP_EOL;
 			}
 
 			// Show how long the website was paused for.
 			if ( isset( $archive_info['db_duration'] ) ) {
-				printf( $this->core->configs['lang']['est_pause'], $archive_info['db_duration'] );
-				echo PHP_EOL;
+				printf(
+					esc_html( $this->core->configs['lang']['est_pause'] ),
+					$archive_info['db_duration'] // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+				) . PHP_EOL;
 			}
 
 			if ( isset( $archive_info['duration'] ) ) {
 				printf(
+					// translators: 1: Backup duration.
 					esc_html__( 'Duration: %s seconds', 'boldgrid-backup' ),
-					$archive_info['duration']
-				);
-
-				echo PHP_EOL;
+					$archive_info['duration'] // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+				) . PHP_EOL;
 			}
 		} else {
 			// Unknown error.
 			printf(
+				// translators: 1: Backup action name.
 				esc_html__(
 					'There was an unknown error %s a backup archive file.',
 					'boldgrid-backup'
 				),
-				$action_name
-			);
-
-			echo PHP_EOL;
+				$action_name // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+			) . PHP_EOL;
 		}
 	}
 
@@ -896,11 +887,14 @@ class Boldgrid_Backup_Admin_Cron {
 	 * @return bool
 	 */
 	public function is_valid_call() {
+		// phpcs:disable WordPress.CSRF.NonceVerification.NoNonceVerification
 		$backup_id_match = ! empty( $_GET['id'] ) &&
-			$this->core->get_backup_identifier() === $_GET['id'];
+			$this->core->get_backup_identifier() === sanitize_key( $_GET['id'] );
 
 		$cron_secret_match = ! empty( $_GET['secret'] ) &&
 			$this->get_cron_secret() === $_GET['secret'];
+
+		// phpcs:enable WordPress.CSRF.NonceVerification.NoNonceVerification
 
 		return current_user_can( 'update_plugins' ) || ( $backup_id_match && $cron_secret_match );
 	}
@@ -953,10 +947,7 @@ class Boldgrid_Backup_Admin_Cron {
 	 */
 	public function backup() {
 		if ( ! $this->is_valid_call() ) {
-			wp_die(
-				__( 'Error: Invalid request.' ),
-				'boldgrid-backup'
-			);
+			wp_die( esc_html__( 'Error: Invalid request.', 'boldgrid-backup' ) );
 		}
 
 		$archive_info = $this->core->archive_files( true );
@@ -975,10 +966,7 @@ class Boldgrid_Backup_Admin_Cron {
 	 */
 	public function restore() {
 		if ( ! $this->is_valid_call() ) {
-			wp_die(
-				__( 'Error: Invalid request.' ),
-				'boldgrid-backup'
-			);
+			wp_die( esc_html__( 'Error: Invalid request.', 'boldgrid-backup' ) );
 		}
 
 		$archive_info = array(

@@ -1,20 +1,20 @@
 [
     {
         "name": "boldgrid/library",
-        "version": "2.3.3",
-        "version_normalized": "2.3.3.0",
+        "version": "2.3.6",
+        "version_normalized": "2.3.6.0",
         "source": {
             "type": "git",
             "url": "https://github.com/BoldGrid/library.git",
-            "reference": "fa13062b0812ecb9c913f8ac47b619211b2699de"
+            "reference": "8d8519c848722afa9a872984cceca8bf587916f0"
         },
         "dist": {
             "type": "zip",
-            "url": "https://api.github.com/repos/BoldGrid/library/zipball/fa13062b0812ecb9c913f8ac47b619211b2699de",
-            "reference": "fa13062b0812ecb9c913f8ac47b619211b2699de",
+            "url": "https://api.github.com/repos/BoldGrid/library/zipball/8d8519c848722afa9a872984cceca8bf587916f0",
+            "reference": "8d8519c848722afa9a872984cceca8bf587916f0",
             "shasum": ""
         },
-        "time": "2018-05-08T13:27:34+00:00",
+        "time": "2018-06-26T13:55:05+00:00",
         "type": "library",
         "installation-source": "dist",
         "autoload": {
@@ -99,17 +99,17 @@
     },
     {
         "name": "ifsnop/mysqldump-php",
-        "version": "v2.4",
-        "version_normalized": "2.4.0.0",
+        "version": "v2.5",
+        "version_normalized": "2.5.0.0",
         "source": {
             "type": "git",
             "url": "https://github.com/ifsnop/mysqldump-php.git",
-            "reference": "2a633b3da5db1e5bdc39c1b71c697ef197c39eeb"
+            "reference": "8d063449981e3f7bd28a3a083842e21a24d1f4af"
         },
         "dist": {
             "type": "zip",
-            "url": "https://api.github.com/repos/ifsnop/mysqldump-php/zipball/2a633b3da5db1e5bdc39c1b71c697ef197c39eeb",
-            "reference": "2a633b3da5db1e5bdc39c1b71c697ef197c39eeb",
+            "url": "https://api.github.com/repos/ifsnop/mysqldump-php/zipball/8d063449981e3f7bd28a3a083842e21a24d1f4af",
+            "reference": "8d063449981e3f7bd28a3a083842e21a24d1f4af",
             "shasum": ""
         },
         "require": {
@@ -119,7 +119,7 @@
             "phpunit/phpunit": "3.7.*",
             "squizlabs/php_codesniffer": "1.*"
         },
-        "time": "2018-03-07T22:27:23+00:00",
+        "time": "2018-06-30T19:40:05+00:00",
         "type": "library",
         "installation-source": "dist",
         "autoload": {

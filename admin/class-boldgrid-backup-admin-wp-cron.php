@@ -1,29 +1,28 @@
 <?php
 /**
- * WP Cron.
+ * FIle: class-boldgrid-backup-admin-wp-cron.php
  *
  * @link  http://www.boldgrid.com
  * @since 1.5.1
  *
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
 /**
- * WP Cron.
+ * Class: Boldgrid_Backup_Admin_WP_Cron
  *
  * @since 1.5.1
  */
 class Boldgrid_Backup_Admin_WP_Cron {
-
 	/**
-	 * $days of the weeky.
+	 * Days of the week.
 	 *
 	 * @since  1.5.1
-	 * @access publc
+	 * @var array
 	 */
 	public $days = array(
 		'sunday',
@@ -48,12 +47,11 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 * Hooks.
 	 *
 	 * @since  1.5.1
-	 * @access public
 	 * @var    array
 	 */
 	public $hooks = array(
-		'backup' => 'boldgrid_backup_wp_cron_backup',
-		'restore' => 'boldgrid_backup_wp_cron_restore',
+		'backup'   => 'boldgrid_backup_wp_cron_backup',
+		'restore'  => 'boldgrid_backup_wp_cron_restore',
 		'run_jobs' => 'boldgrid_backup_wp_cron_run_jobs',
 	);
 
@@ -61,7 +59,6 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 * Schedules.
 	 *
 	 * @since  1.5.1
-	 * @access public
 	 * @var    array
 	 */
 	public $schedules = array();
@@ -79,20 +76,21 @@ class Boldgrid_Backup_Admin_WP_Cron {
 		$this->schedules = array(
 			'every-5-minutes' => array(
 				'interval' => 5 * MINUTE_IN_SECONDS,
-				'display' => __( 'Every 5 minutes', 'boldgrid-backup' ),
+				'display'  => __( 'Every 5 minutes', 'boldgrid-backup' ),
 			),
-			'weekly' => array(
+			'weekly'          => array(
 				'interval' => 7 * DAY_IN_SECONDS,
-				'display' => __( 'Weekly', 'boldgrid-backup' ),
+				'display'  => __( 'Weekly', 'boldgrid-backup' ),
 			),
+
 			/*
 			 * It does not appear that crons can be added for a one time event.
 			 * Add a "never" schedule. Let someone in 1,000 years have the fun
 			 * of their site being restored out of nowhere wha ha ha!
 			 */
-			'never' => array(
+			'never'           => array(
 				'interval' => 1000 * YEAR_IN_SECONDS,
-				'display' => __( 'Never', 'boldgrid-backup' ),
+				'display'  => __( 'Never', 'boldgrid-backup' ),
 			),
 		);
 	}
@@ -109,17 +107,17 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 *
 	 * @since 1.6.0
 	 *
-	 * @param  array $settings
+	 * @param  array $settings BoldGrid Backup settings.
 	 * @return bool
 	 */
 	public function add_all_crons( $settings = array() ) {
 		$scheduler = ! empty( $settings['scheduler'] ) ? $settings['scheduler'] : null;
-		$schedule = ! empty( $settings['schedule'] ) ? $settings['schedule'] : null;
+		$schedule  = ! empty( $settings['schedule'] ) ? $settings['schedule'] : null;
 
 		if ( 'wp-cron' === $scheduler && $this->core->scheduler->is_available( $scheduler ) && ! empty( $schedule ) ) {
 			$this->core->scheduler->clear_all_schedules();
 
-			$scheduled = $this->schedule( $settings, $this->hooks['backup'] );
+			$scheduled      = $this->schedule( $settings, $this->hooks['backup'] );
 			$jobs_scheduled = $this->schedule_jobs();
 
 			return $scheduled && $jobs_scheduled;
@@ -135,9 +133,9 @@ class Boldgrid_Backup_Admin_WP_Cron {
 		$pending_rollback = get_site_option( 'boldgrid_backup_pending_rollback' );
 
 		// Get the archive to restore.
-		$archives = $this->core->get_archive_list();
-		$archive_key = 0;
-		$archive = $archives[ $archive_key ];
+		$archives         = $this->core->get_archive_list();
+		$archive_key      = 0;
+		$archive          = $archives[ $archive_key ];
 		$archive_filename = $archive['filename'];
 
 		// Remove existing restore cron jobs.
@@ -153,8 +151,6 @@ class Boldgrid_Backup_Admin_WP_Cron {
 			$pending_rollback['deadline'] = $auto_restore_time;
 			update_site_option( 'boldgrid_backup_pending_rollback', $pending_rollback );
 		}
-
-		return;
 	}
 
 	/**
@@ -162,7 +158,7 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param array An array of hooks to clear.
+	 * @param array $hooks An array of hooks to clear.
 	 */
 	public function clear_schedules( $hooks = array() ) {
 		if ( empty( $hooks ) ) {
@@ -179,7 +175,7 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  array $schedules
+	 * @param  array $schedules An array of events.
 	 * @return array
 	 */
 	public function cron_schedules( $schedules ) {
@@ -201,10 +197,10 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 * should return 1 minute from now. If you pass in Monday 1:09pm, that time
 	 * has already passed, so return next Monday at 1:09pm.
 	 *
-	 * @param  $d string Day of the week.
-	 * @param  $h int    Hour.
-	 * @param  $m int    Minute.
-	 * @param  $p string Period (am/pm).
+	 * @param string $d Day of the week.
+	 * @param int    $h Hour.
+	 * @param int    $m Minute.
+	 * @param string $p Period (am/pm).
 	 * @return A timestamp on success.
 	 */
 	public function get_next_time( $d, $h, $m, $p ) {
@@ -239,7 +235,7 @@ class Boldgrid_Backup_Admin_WP_Cron {
 
 			$action_key = key( $cron[ $action ] );
 
-			$ours[] = sprintf( '%1$s (%2$s %3$s %4$s)', $action, $cron[ $action ][ $action_key ]['schedule'], __( 'starting','boldgrid-backup' ), date( 'Y.m.d h:i:s a e', $time ) );
+			$ours[] = sprintf( '%1$s (%2$s %3$s %4$s)', $action, $cron[ $action ][ $action_key ]['schedule'], __( 'starting', 'boldgrid-backup' ), date( 'Y.m.d h:i:s a e', $time ) );
 		}
 
 		return $ours;
@@ -272,12 +268,11 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  array  $settings
-	 * @param  string $hook
+	 * @param  array  $settings BoldGrid Backup settings.
+	 * @param  string $hook     Hook name.
 	 * @return bool
 	 */
 	public function schedule( $settings, $hook ) {
-
 		/*
 		 * WP Cron works off of UTC. Get our "local" time from our $settings and
 		 * convert it to UTC.
@@ -289,7 +284,7 @@ class Boldgrid_Backup_Admin_WP_Cron {
 		 * # Then it will get the settings from options, which is still 4am (as
 		 *   it hasn't been saved yet).
 		 */
-		$date = $this->core->time->get_settings_date( $settings );
+		$date         = $this->core->time->get_settings_date( $settings );
 		$new_timezone = new DateTimeZone( 'UTC' );
 		$date->setTimezone( $new_timezone );
 
@@ -343,7 +338,7 @@ class Boldgrid_Backup_Admin_WP_Cron {
 
 		if ( ! wp_next_scheduled( $this->hooks['run_jobs'] ) ) {
 			$scheduled = wp_schedule_event( time(), 'every-5-minutes', $this->hooks['run_jobs'] );
-			$success = false !== $scheduled;
+			$success   = false !== $scheduled;
 		}
 
 		return $success;

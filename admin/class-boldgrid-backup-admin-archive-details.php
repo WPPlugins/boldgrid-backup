@@ -1,24 +1,25 @@
 <?php
 /**
- * Archive Details class.
+ * File: class-boldgrid-backup-admin-archive-details.php
  *
- * @link  http://www.boldgrid.com
- * @since 1.5.1
+ * @link       https://www.boldgrid.com
+ * @since      1.5.1
  *
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP
+
 /**
- * BoldGrid Backup Admin Archive Details Class.
+ * Class: Boldgrid_Backup_Admin_Archive_Details
  *
  * @since 1.5.1
  */
 class Boldgrid_Backup_Admin_Archive_Details {
-
 	/**
 	 * The core class object.
 	 *
@@ -31,7 +32,7 @@ class Boldgrid_Backup_Admin_Archive_Details {
 	/**
 	 * An array of remote storage locations.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access public
 	 * @var    array
 	 */
@@ -53,7 +54,7 @@ class Boldgrid_Backup_Admin_Archive_Details {
 	 *
 	 * @since 1.6.0
 	 *
-	 * @param  string $filename
+	 * @param  string $filename Filename.
 	 * @return string
 	 */
 	public function get_url( $filename ) {
@@ -63,7 +64,7 @@ class Boldgrid_Backup_Admin_Archive_Details {
 	/**
 	 * Enqueue scripts.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function enqueue_scripts() {
 		wp_enqueue_style(
@@ -81,8 +82,8 @@ class Boldgrid_Backup_Admin_Archive_Details {
 			BOLDGRID_BACKUP_VERSION
 		);
 		$translations = array(
-			'uploading' => __( 'Uploading', 'boldgrid-backup' ),
-			'uploaded' => __( 'Uploaded', 'boldgrid-backup' ),
+			'uploading'  => __( 'Uploading', 'boldgrid-backup' ),
+			'uploaded'   => __( 'Uploaded', 'boldgrid-backup' ),
 			'failUpload' => __( 'Unable to upload backup file.', 'boldgrid-backup' ),
 		);
 		wp_localize_script( 'boldgrid-backup-admin-archive-details', 'boldgrid_backup_archive_details', $translations );
@@ -95,13 +96,13 @@ class Boldgrid_Backup_Admin_Archive_Details {
 			BOLDGRID_BACKUP_VERSION
 		);
 		$unknown_error = __( 'An unknown error has occurred.', 'boldgrid-backup' );
-		$translations = array(
-			'loading' => __( 'Loading', 'boldgrid-backup' ),
-			'home' => __( 'Home', 'boldgrid-backup' ),
-			'restoring' => __( 'Restoring', 'boldgrid-backup' ),
-			'confirmDbRestore' => __( 'Are you sure you want to restore this database backup?', 'boldgrid-backup' ),
+		$translations  = array(
+			'loading'            => __( 'Loading', 'boldgrid-backup' ),
+			'home'               => __( 'Home', 'boldgrid-backup' ),
+			'restoring'          => __( 'Restoring', 'boldgrid-backup' ),
+			'confirmDbRestore'   => __( 'Are you sure you want to restore this database backup?', 'boldgrid-backup' ),
 			'unknownBrowseError' => __( 'An unknown error has occurred when trying to get a listing of the files in this archive.', 'boldgrid-backup' ),
-			'unknownError' => $unknown_error,
+			'unknownError'       => $unknown_error,
 			'unknownErrorNotice' => sprintf( '<div class="%1$s"><p>%2$s</p></div>', $this->core->notice->lang['dis_error'], $unknown_error ),
 		);
 		wp_localize_script( 'boldgrid-backup-admin-zip-browser', 'boldgrid_backup_zip_browser', $translations );
@@ -123,7 +124,7 @@ class Boldgrid_Backup_Admin_Archive_Details {
 	 * @since 1.5.1
 	 */
 	public function render_archive() {
-		if ( ! empty( $_POST['delete_now'] ) ) {
+		if ( ! empty( $_POST['delete_now'] ) ) { // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
 			$this->core->delete_archive_file();
 		}
 
@@ -132,19 +133,19 @@ class Boldgrid_Backup_Admin_Archive_Details {
 
 		$archive_found = false;
 
-		$filename = ! empty( $_GET['filename'] ) ? sanitize_file_name( $_GET['filename'] ) : false;
+		$filename = ! empty( $_GET['filename'] ) ? sanitize_file_name( $_GET['filename'] ) : false; // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
 		if ( ! $filename ) {
-			echo __( 'No archive specified.', 'boldgrid-backup' );
+			esc_html_e( 'No archive specified.', 'boldgrid-backup' );
 			return;
 		}
 
 		// Get our archive.
 		$archive = $this->core->archive->get_by_name( $filename );
 		if ( $archive ) {
-			$log = $this->core->archive_log->get_by_zip( $archive['filepath'] );
-			$archive = array_merge( $log, $archive );
+			$log           = $this->core->archive_log->get_by_zip( $archive['filepath'] );
+			$archive       = array_merge( $log, $archive );
 			$archive_found = true;
-			$dump_file = $this->core->get_dump_file( $archive['filepath'] );
+			$dump_file     = $this->core->get_dump_file( $archive['filepath'] );
 		} else {
 			$archive = array(
 				'filename' => $filename,
@@ -168,7 +169,7 @@ class Boldgrid_Backup_Admin_Archive_Details {
 	 * The nonce can be added to an ajax request's data via:
 	 * 'security' : $( '#_wpnonce' ).val()
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 */
 	public function validate_nonce() {
 		return check_ajax_referer( 'boldgrid_backup_remote_storage_upload', 'security', false );

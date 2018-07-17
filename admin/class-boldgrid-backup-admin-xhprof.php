@@ -1,19 +1,21 @@
 <?php
 /**
- * The admin-specific PHP profiling methods for the plugin
+ * File: class-boldgrid-backup-admin-xhprof.php
  *
- * @link http://www.boldgrid.com
+ * @link https://www.boldgrid.com
  * @since 1.2
  *
- * @package Boldgrid_Backup
+ * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright BoldGrid.com
- * @version $Id$
- * @author BoldGrid.com <wpb@boldgrid.com>
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP, WordPress.PHP.DevelopmentFunctions
+
 /**
- * BoldGrid Backup admin xhprof class.
+ * Class: Boldgrid_Backup_Admin_Xhprof
  *
  * @since 1.2
  */
@@ -42,7 +44,8 @@ class Boldgrid_Backup_Admin_Xhprof {
 		// If XHprof was enabled, then register a shutdown action to disable XHProf and
 		// save the run report data to file.
 		if ( $this->xhprof_active ) {
-			add_action( 'shutdown',
+			add_action(
+				'shutdown',
 				array(
 					$this,
 					'xhprof_disable',
@@ -60,7 +63,7 @@ class Boldgrid_Backup_Admin_Xhprof {
 	 */
 	private function xhprof_enable() {
 		// If the action is "heartbeat", then abort.
-		if ( ! empty( $_POST['action'] ) && 'heartbeat' === $_POST['action'] ) {
+		if ( ! empty( $_POST['action'] ) && 'heartbeat' === $_POST['action'] ) { // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
 			return false;
 		}
 
@@ -115,7 +118,7 @@ class Boldgrid_Backup_Admin_Xhprof {
 
 				// Save the run data to file.
 				$xhprof_runs = new XHProfRuns_Default();
-				$run_id = $xhprof_runs->save_run( $xhprof_data, 'xhprof_boldgrid_backup' );
+				$run_id      = $xhprof_runs->save_run( $xhprof_data, 'xhprof_boldgrid_backup' );
 
 				// Write the report URL to the error log.
 				error_log(
@@ -124,7 +127,5 @@ class Boldgrid_Backup_Admin_Xhprof {
 				);
 			}
 		}
-
-		return;
 	}
 }

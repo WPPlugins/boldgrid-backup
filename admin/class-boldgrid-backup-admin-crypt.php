@@ -1,19 +1,19 @@
 <?php
 /**
- * Crypt class.
+ * File: class-boldgrid-backup-admin-crypt.php
  *
- * @link  http://www.boldgrid.com
+ * @link  https://www.boldgrid.com
  * @since 1.6.0
  *
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
 /**
- * BoldGrid Backup Admin Crypt Class.
+ * Class: Boldgrid_Backup_Admin_Crypt
  *
  * @since 1.6.0
  */
@@ -37,15 +37,15 @@ class Boldgrid_Backup_Admin_Crypt {
 			return $string;
 		}
 
-		$output = false;
+		$output         = false;
 		$encrypt_method = 'AES-256-CBC';
-		$key = hash( 'sha256', AUTH_KEY );
-		$iv = substr( hash( 'sha256', SECURE_AUTH_KEY ), 0, 16 );
+		$key            = hash( 'sha256', AUTH_KEY );
+		$iv             = substr( hash( 'sha256', SECURE_AUTH_KEY ), 0, 16 );
 
 		if ( 'e' === $action ) {
-			$output = base64_encode( openssl_encrypt( $string, $encrypt_method, $key, 0, $iv ) );
+			$output = base64_encode( openssl_encrypt( $string, $encrypt_method, $key, 0, $iv ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 		} elseif ( 'd' === $action ) {
-			$output = openssl_decrypt( base64_decode( $string ), $encrypt_method, $key, 0, $iv );
+			$output = openssl_decrypt( base64_decode( $string ), $encrypt_method, $key, 0, $iv ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
 		}
 
 		return $output;

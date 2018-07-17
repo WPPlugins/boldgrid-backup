@@ -28,12 +28,20 @@ WordPress backup and restoration with update protection.
 
 == Changelog ==
 
+= 1.6.4 =
+
+Release Date: July 17th, 2018
+
+* Bug fix: Fixed and improved php-cli detection.
+* Bug fix: Fixed "Undefined index 'plugins'" bug.
+* Update: Cleaned up codebase to pass PHP CodeSniffer.
+
 = 1.6.3 =
 
 Release Date: June 11th, 2018
 
 * Bug fix: System Cron detection failed in some environments.
-* Update: Clarified verbiage on setting up Premium connect key.
+* Update:  Clarified verbiage on setting up Premium connect key.
 
 = 1.6.2 =
 

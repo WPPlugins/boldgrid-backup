@@ -1,23 +1,26 @@
 <?php
 /**
- * The admin-specific functionality of the plugin
+ * File: class-boldgrid-backup-admin.php
  *
- * @link http://www.boldgrid.com
+ * @link https://www.boldgrid.com
  * @since 1.0
  *
- * @package Boldgrid_Backup
+ * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP
+
 /**
- * The admin-specific functionality of the plugin.
+ * Class: Boldgrid_Backup_Admin
  *
  * Defines the plugin name, version, and two examples hooks for how to
  * enqueue the admin-specific stylesheet and JavaScript.
  *
- * @package Boldgrid_Backup
- * @subpackage Boldgrid_Backup/admin
- * @author BoldGrid.com <wpb@boldgrid.com>
+ * @since 1.0
  */
 class Boldgrid_Backup_Admin {
 	/**
@@ -69,7 +72,7 @@ class Boldgrid_Backup_Admin {
 	 */
 	public function __construct( $plugin_name, $version ) {
 		$this->plugin_name = $plugin_name;
-		$this->version = $version;
+		$this->version     = $version;
 
 		// Connect to the WordPress Filesystem API.
 		global $wp_filesystem;
@@ -98,22 +101,25 @@ class Boldgrid_Backup_Admin {
 		 * between the defined hooks and the functions defined in this
 		 * class.
 		 */
-		wp_enqueue_style( $this->plugin_name,
-		plugin_dir_url( __FILE__ ) . 'css/boldgrid-backup-admin.css', array(), $this->version );
+		wp_enqueue_style(
+			$this->plugin_name,
+			plugin_dir_url( __FILE__ ) . 'css/boldgrid-backup-admin.css', array(), $this->version
+		);
 
 		// Enqueue JS.
-		wp_register_script( 'boldgrid-backup-admin',
+		wp_register_script(
+			'boldgrid-backup-admin',
 			plugin_dir_url( __FILE__ ) . 'js/boldgrid-backup-admin.js',
 			array( 'jquery' ),
 			BOLDGRID_BACKUP_VERSION,
 			false
 		);
 
-		$spinner = '<span class="spinner inline"></span> ';
-		$dots = ' ...';
+		$spinner     = '<span class="spinner inline"></span> ';
+		$dots        = ' ...';
 		$translation = array(
-			'is_premium' => ( true === $this->config->get_is_premium() ? 'true' : 'false' ),
-			'lang' => $this->config->lang,
+			'is_premium'      => ( true === $this->config->get_is_premium() ? 'true' : 'false' ),
+			'lang'            => $this->config->lang,
 			'spinner_loading' => $spinner . __( 'Loading', 'boldgrid-backup' ) . $dots,
 			'get_premium_url' => Boldgrid_Backup_Admin_Go_Pro::$url,
 		);
@@ -127,8 +133,9 @@ class Boldgrid_Backup_Admin {
 		wp_enqueue_script( 'jquery-effects-bounce' );
 
 		// Enqueue CSS for the home page.
-		if ( isset( $_REQUEST['page'] ) && 'boldgrid-backup' === $_REQUEST['page'] ) {
-			wp_enqueue_style( 'boldgrid-backup-admin-home',
+		if ( isset( $_REQUEST['page'] ) && 'boldgrid-backup' === $_REQUEST['page'] ) { // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
+			wp_enqueue_style(
+				'boldgrid-backup-admin-home',
 				plugin_dir_url( __FILE__ ) . 'css/boldgrid-backup-admin-home.css', array(),
 				BOLDGRID_BACKUP_VERSION
 			);
@@ -155,7 +162,7 @@ class Boldgrid_Backup_Admin {
 
 		// Set the config file paths.
 		$global_config_path = $config_dir . '/config.plugin.php';
-		$local_config_path = $config_dir . '/config.local.php';
+		$local_config_path  = $config_dir . '/config.local.php';
 
 		// Initialize $global_configs array.
 		$global_configs = array();

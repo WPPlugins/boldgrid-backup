@@ -1,24 +1,23 @@
 <?php
 /**
- * BoldGrid Backup Admin Restore Helper Class.
+ * FIle: class-boldgrid-backup-admin-restore-helper.php
  *
- * @link  http://www.boldgrid.com
+ * @link  https://www.boldgrid.com
  * @since 1.5.1
  *
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
 /**
- * BoldGrid Backup Admin Restore Helper Class.
+ * Class: Boldgrid_Backup_Admin_Restore_Helper
  *
  * @since 1.5.1
  */
 class Boldgrid_Backup_Admin_Restore_Helper {
-
 	/**
 	 * Whether or not we are doing cron.
 	 *
@@ -36,19 +35,19 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 	public $monitor_files = array(
 		'htaccess' => array(
 			// Filename, relative to ABSPATH.
-			'filename' => '.htaccess',
+			'filename'  => '.htaccess',
 			// Whether or not to make a copy of the file before restoration.
-			'copy' => true,
+			'copy'      => true,
 			// Whether or not to keep the copy after restoration.
 			'keep_copy' => true,
 			// Whether or not the file has been copied.
-			'copied' => false,
+			'copied'    => false,
 		),
 		'wpconfig' => array(
-			'filename' => 'wp-config.php',
-			'copy' => true,
+			'filename'  => 'wp-config.php',
+			'copy'      => true,
 			'keep_copy' => false,
-			'copied' => false,
+			'copied'    => false,
 		),
 	);
 
@@ -74,18 +73,19 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 	 * Action to take when the wp-config.php file has been restored.
 	 *
 	 * @since 1.5.1
+	 *
+	 * @see Boldgrid_Backup_Admin_Utility::fix_wpconfig()
 	 */
 	public function post_restore_wpconfig() {
-		$result = Boldgrid_Backup_Admin_Utility::fix_wpconfig();
-
-		if ( ! $result ) {
-			$message = esc_html__( 'Could not update the WordPress configuration file.', 'boldgrid-backup' );
-
-			error_log( __METHOD__ . ': ' . $message );
-
-			if ( ! $this->doing_cron ) {
-				do_action( 'boldgrid_backup_notice', $message, 'notice notice-error is-dismissible' );
-			}
+		if ( ! Boldgrid_Backup_Admin_Utility::fix_wpconfig() && ! $this->doing_cron ) {
+			do_action(
+				'boldgrid_backup_notice',
+				esc_html__(
+					'Could not update the WordPress configuration file.',
+					'boldgrid-backup'
+				),
+				'notice notice-error is-dismissible'
+			);
 		}
 	}
 
@@ -96,7 +96,7 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 	 *
 	 * @global wp_filesystem
 	 *
-	 * @param array $info
+	 * @param array $info Archive information.
 	 */
 	public function post_restore( $info ) {
 		if ( $info['dryrun'] ) {
@@ -107,7 +107,7 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 
 		foreach ( $this->monitor_files as $key => $file ) {
 			$original = ABSPATH . $file['filename'];
-			$new = $original . '.bgb';
+			$new      = $original . '.bgb';
 
 			// Determine if the file was restored from backup.
 			$file_restored = false;
@@ -139,7 +139,7 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 	 *
 	 * @global wp_filesystem
 	 *
-	 * @param array $info
+	 * @param array $info Archive information.
 	 */
 	public function pre_restore( $info ) {
 		if ( $info['dryrun'] ) {
@@ -150,7 +150,7 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 
 		foreach ( $this->monitor_files as $key => $file ) {
 			$original = ABSPATH . $file['filename'];
-			$new = $original . '.bgb';
+			$new      = $original . '.bgb';
 
 			if ( $file['copy'] && $wp_filesystem->exists( $original ) ) {
 				$wp_filesystem->copy( $original, $new, true, 0644 );
@@ -181,8 +181,8 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 		 *
 		 * The archive_key and the archive_filename must match.
 		 */
-		$_POST['restore_now'] = 1;
-		$_POST['archive_key'] = 0;
+		$_POST['restore_now']      = 1;
+		$_POST['archive_key']      = 0;
 		$_POST['archive_filename'] = basename( $pending_rollback['filepath'] );
 
 		return true;
@@ -209,7 +209,7 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 		$zip = new ZipArchive();
 
 		if ( $zip->open( $archive_filepath ) ) {
-			for ( $i = 0; $i < $zip->numFiles; $i++ ) {
+			for ( $i = 0; $i < $zip->numFiles; $i++ ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName
 				$data = $zip->statIndex( $i );
 
 				if ( empty( $data['name'] ) ) {
@@ -271,7 +271,7 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  WP_Error $error
+	 * @param  WP_Error $error WP_Error object.
 	 * @return mixed False if no action is taken, otherwise a string containing
 	 *               a description of the action.
 	 */
@@ -279,7 +279,7 @@ class Boldgrid_Backup_Admin_Restore_Helper {
 		global $wp_filesystem;
 
 		$message = $error->get_error_message();
-		$data = $error->get_error_data();
+		$data    = $error->get_error_data();
 
 		if ( __( 'Could not copy file.' ) === $message ) {
 

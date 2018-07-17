@@ -1,19 +1,21 @@
 <?php
 /**
- * The admin-specific utility methods for the plugin
+ * File: class-boldgrid-backup-admin-utility.php
  *
- * @link http://www.boldgrid.com
+ * @link https://www.boldgrid.com
  * @since 1.0
  *
- * @package Boldgrid_Backup
+ * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright BoldGrid.com
- * @version $Id$
- * @author BoldGrid.com <wpb@boldgrid.com>
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
+// phpcs:disable WordPress.VIP
+
 /**
- * BoldGrid Backup admin utility class.
+ * Class: Boldgrid_Backup_Admin_Utility
  *
  * @since 1.0
  */
@@ -25,7 +27,7 @@ class Boldgrid_Backup_Admin_Utility {
 	 *
 	 * @static
 	 *
-	 * @param int $bytes Number of bytes.
+	 * @param int $bytes    Number of bytes.
 	 * @param int $decimals Number of decimal places.
 	 * @return string
 	 */
@@ -100,7 +102,7 @@ class Boldgrid_Backup_Admin_Utility {
 	 * Can be used in this manner:
 	 * set_error_handler( array( 'Boldgrid_Backup_Admin_Utility', 'handle_error' ) );
 	 * try{
-	 * 		// Try something
+	 *      // Try something
 	 * } catch( Exception $e ) {
 			$e->getMessage();
 	 * }
@@ -108,13 +110,15 @@ class Boldgrid_Backup_Admin_Utility {
 	 *
 	 * @since 1.6.0
 	 *
-	 * @param  int    $errno   Error number. (can be a PHP Error level constant)
+	 * @static
+	 *
+	 * @param  int    $errno   Error number. (can be a PHP Error level constant).
 	 * @param  string $errstr  Error description.
 	 * @param  string $errfile File in which the error occurs.
 	 * @param  int    $errline Line number where the error is situated.
+	 * @throws ErrorException  Error exception object.
 	 */
 	public static function handle_error( $errno, $errstr, $errfile = false, $errline = false ) {
-
 		// A set of errors to ignore.
 		$skips = array(
 
@@ -167,34 +171,34 @@ class Boldgrid_Backup_Admin_Utility {
 	 */
 	public static function translate_zip_error( $error_code = null ) {
 		switch ( $error_code ) {
-			case ZipArchive::ER_EXISTS :
+			case ZipArchive::ER_EXISTS:
 				$message = esc_html__( 'File already exists', 'boldgrid-backup' );
 				break;
-			case ZipArchive::ER_INCONS :
+			case ZipArchive::ER_INCONS:
 				$message = esc_html__( 'Zip archive inconsistent', 'boldgrid-backup' );
 				break;
-			case ZipArchive::ER_INVAL :
+			case ZipArchive::ER_INVAL:
 				$message = esc_html__( 'Invalid argument', 'boldgrid-backup' );
 				break;
-			case ZipArchive::ER_MEMORY :
+			case ZipArchive::ER_MEMORY:
 				$message = esc_html__( 'Malloc failure', 'boldgrid-backup' );
 				break;
-			case ZipArchive::ER_NOENT :
+			case ZipArchive::ER_NOENT:
 				$message = esc_html__( 'No such file', 'boldgrid-backup' );
 				break;
-			case ZipArchive::ER_NOZIP :
+			case ZipArchive::ER_NOZIP:
 				$message = esc_html__( 'Not a zip archive', 'boldgrid-backup' );
 				break;
-			case ZipArchive::ER_OPEN :
+			case ZipArchive::ER_OPEN:
 				$message = esc_html__( 'Cannot open file', 'boldgrid-backup' );
 				break;
-			case ZipArchive::ER_READ :
+			case ZipArchive::ER_READ:
 				$message = esc_html__( 'Read error', 'boldgrid-backup' );
 				break;
-			case ZipArchive::ER_SEEK :
+			case ZipArchive::ER_SEEK:
 				$message = esc_html__( 'Seek error', 'boldgrid-backup' );
 				break;
-			default :
+			default:
 				$message = esc_html__( 'No error code was passed', 'boldgrid-backup' );
 				break;
 		}
@@ -305,21 +309,11 @@ class Boldgrid_Backup_Admin_Utility {
 				if ( $wp_filesystem->is_dir( $filepath ) ) {
 					// Is a directory.
 					if ( ! $wp_filesystem->chmod( $filepath, 0755 ) ) {
-						// Error chmod 755 a directory.
-						error_log(
-							__METHOD__ . ': Error using chmod 0755 on directory "' . $filepath . '".'
-						);
-
 						return false;
 					}
 				} else {
 					// Is a file.
 					if ( ! $wp_filesystem->chmod( $filepath, 0644 ) ) {
-						// Error chmod 644 a file.
-						error_log(
-							__METHOD__ . ': Error using chmod 0644 on file "' . $filepath . '".'
-						);
-
 						return false;
 					}
 				}
@@ -360,7 +354,7 @@ class Boldgrid_Backup_Admin_Utility {
 		if ( $current_max < $max_execution_time ) {
 			set_time_limit( $max_execution_time );
 
-			if ( false === ini_set( 'max_execution_time', $max_execution_time ) ) {
+			if ( false === ini_set( 'max_execution_time', $max_execution_time ) ) { // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_ini_set
 				return false;
 			}
 		}
@@ -377,7 +371,7 @@ class Boldgrid_Backup_Admin_Utility {
 	 *
 	 * @since 1.5.3
 	 *
-	 * @param  string $plugin boldgrid-backup/boldgrid-backup.php
+	 * @param  string $plugin Plugin slug ("boldgrid-backup/boldgrid-backup.php").
 	 * @return array
 	 */
 	public function get_plugin_data( $plugin ) {
@@ -447,7 +441,7 @@ class Boldgrid_Backup_Admin_Utility {
 		// If the current memory limit is less than specified, then try to increase it.
 		// PHP default is "128M".
 		if ( $current_limit_int < $memory_limit_int ) {
-			if ( false === ini_set( 'memory_limit', $memory_limit_int ) ) {
+			if ( false === ini_set( 'memory_limit', $memory_limit_int ) ) { // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_ini_set
 				return false;
 			}
 		}
@@ -521,7 +515,7 @@ class Boldgrid_Backup_Admin_Utility {
 		}
 
 		// Create a ZipArchive object.
-		$zip = new ZipArchive;
+		$zip = new ZipArchive();
 
 		// Check the ZIP file for consistency.
 		$status = $zip->open( $file, ZipArchive::CHECKCONS );
@@ -545,9 +539,9 @@ class Boldgrid_Backup_Admin_Utility {
 	 *
 	 * @link http://php.net/manual/en/class.ziparchive.php
 	 *
-	 * @param string $zip_file Path to a ZIP file.
+	 * @param string $zip_file    Path to a ZIP file.
 	 * @param string $locate_file A filename or path to be located.
-	 * @param bool   $is_path Is the input file a path.
+	 * @param bool   $is_path     Is the input file a path.
 	 * @return bool
 	 */
 	public static function zip_file_exists( $zip_file, $locate_file, $is_path = false ) {
@@ -557,7 +551,7 @@ class Boldgrid_Backup_Admin_Utility {
 		}
 
 		// Create a ZipArchive object.
-		$zip = new ZipArchive;
+		$zip = new ZipArchive();
 
 		// Check the ZIP file for consistency.
 		$status = $zip->open( $zip_file, ZipArchive::CHECKCONS );
@@ -588,8 +582,11 @@ class Boldgrid_Backup_Admin_Utility {
 	 *
 	 * @global WP_Filesystem $wp_filesystem The WordPress Filesystem API global object.
 	 *
+	 * @static
+	 *
 	 * @param string $file Path to a directory or file.
-	 * @param int    $mode 	(Optional) The permissions as octal number, usually 0644 for files, 0755 for dirs.
+	 * @param int    $mode (Optional) The permissions as octal number, usually 0644 for files,
+	 *                     0755 for dirs.
 	 * @return bool
 	 */
 	public static function chmod( $file, $mode = false ) {
@@ -720,6 +717,8 @@ class Boldgrid_Backup_Admin_Utility {
 		// Get the database prefix (blog id 1 or 0 gets the base prefix).
 		$db_prefix = $wpdb->get_blog_prefix( 1 );
 
+		// phpcs:disable WordPress.DB.PreparedSQLPlaceholders
+
 		// Replace the URL in wp_posts.
 		$wpdb->query(
 			$wpdb->prepare(
@@ -755,6 +754,8 @@ class Boldgrid_Backup_Admin_Utility {
 			ARRAY_N
 		);
 
+		// phpcs:enable WordPress.DB.PreparedSQLPlaceholders
+
 		// If there are no matches options, then return.
 		if ( ! $matched_options ) {
 			return true;
@@ -765,14 +766,14 @@ class Boldgrid_Backup_Admin_Utility {
 			$option_value = get_option( $option_name[0] );
 
 			// Replace siteurl.
-			$option_value = Boldgrid_Backup_Admin_Utility::str_replace_recursive(
+			$option_value = self::str_replace_recursive(
 				$old_siteurl,
 				$new_siteurl,
 				$option_value
 			);
 
 			// Replace siteurl escaped with slashes.
-			$option_value = Boldgrid_Backup_Admin_Utility::str_replace_recursive(
+			$option_value = self::str_replace_recursive(
 				addslashes( $old_siteurl ),
 				addslashes( $new_siteurl ),
 				$option_value
@@ -791,7 +792,7 @@ class Boldgrid_Backup_Admin_Utility {
 	 *
 	 * @static
 	 *
-	 * @param string $search Search string.
+	 * @param string $search  Search string.
 	 * @param string $replace Replace string.
 	 * @param mixed  $subject Input subject (array|object|string).
 	 * @return mixed The input subject with recursive string replacements.
@@ -802,7 +803,7 @@ class Boldgrid_Backup_Admin_Utility {
 		} elseif ( is_array( $subject ) ) {
 			foreach ( $subject as $index => $element ) {
 				// Recurse.
-				$subject[ $index ] = Boldgrid_Backup_Admin_Utility::str_replace_recursive(
+				$subject[ $index ] = self::str_replace_recursive(
 					$search,
 					$replace,
 					$element
@@ -811,7 +812,7 @@ class Boldgrid_Backup_Admin_Utility {
 		} elseif ( is_object( $subject ) ) {
 			foreach ( $subject as $index => $element ) {
 				// Recurse.
-				$subject->$index = Boldgrid_Backup_Admin_Utility::str_replace_recursive(
+				$subject->$index = self::str_replace_recursive(
 					$search,
 					$replace,
 					$element
@@ -827,7 +828,7 @@ class Boldgrid_Backup_Admin_Utility {
 	 *
 	 * @since 1.5.3
 	 *
-	 * @param  int $time
+	 * @param  int $time Time in UNIX seconds.
 	 * @return int
 	 */
 	public function time( $time ) {
@@ -848,7 +849,9 @@ class Boldgrid_Backup_Admin_Utility {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  string
+	 * @static
+	 *
+	 * @param  string $string A string.
 	 * @return string
 	 */
 	public static function trailingslashit( $string ) {

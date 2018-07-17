@@ -1,28 +1,27 @@
 <?php
 /**
- * Archives class.
+ * File: class-boldgrid-backup-admin-archives.php
  *
- * @link  http://www.boldgrid.com
- * @since 1.5.4
+ * @link       https://www.boldgrid.com
+ * @since      1.6.0
  *
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
  * @copyright  BoldGrid.com
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
 /**
- * BoldGrid Backup Admin Archives Class.
+ * Class: Boldgrid_Backup_Admin_Archives
  *
- * @since 1.5.4
+ * @since 1.6.0
  */
 class Boldgrid_Backup_Admin_Archives {
-
 	/**
 	 * The core class object.
 	 *
-	 * @since  1.5.4
+	 * @since 1.6.0
 	 * @access private
 	 * @var    Boldgrid_Backup_Admin_Core
 	 */
@@ -31,7 +30,7 @@ class Boldgrid_Backup_Admin_Archives {
 	/**
 	 * Constructor.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @param Boldgrid_Backup_Admin_Core $core Core class object.
 	 */
@@ -44,7 +43,7 @@ class Boldgrid_Backup_Admin_Archives {
 	 *
 	 * @since 1.6.0
 	 *
-	 * @param $location array {
+	 * @param array $location {
 	 *     A location.
 	 *
 	 *     @type string $title    Such as "Web Server".
@@ -67,7 +66,7 @@ class Boldgrid_Backup_Admin_Archives {
 	 *
 	 * @since 1.6.0
 	 *
-	 * @param  string $type
+	 * @param  string $type Location type.
 	 * @return string
 	 */
 	public function get_location_type_title( $type ) {
@@ -90,6 +89,7 @@ class Boldgrid_Backup_Admin_Archives {
 	 *
 	 * @since 1.6.0
 	 *
+	 * @param  array $archive Archive information.
 	 * @return string
 	 */
 	public function get_locations( $archive ) {
@@ -122,14 +122,14 @@ class Boldgrid_Backup_Admin_Archives {
 	 * Returns a string such as:
 	 * All (5) | Web Server (4) | Remote (2)
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return string
 	 */
 	public function get_mine_count() {
 		$this->core->archives_all->init();
 
-		// An array of locations, each array item simliar to: <a>All<a/> (5)
+		// An array of locations, each array item simliar to: <a>All<a/> (5).
 		$locations = array();
 
 		foreach ( $this->core->archives_all->location_count as $location => $count ) {
@@ -139,7 +139,8 @@ class Boldgrid_Backup_Admin_Archives {
 
 			$title = $this->get_location_type_title( $location );
 
-			$locations[] = sprintf('
+			$locations[] = sprintf(
+				'
 				%3$s %1$s %4$s (%2$s)
 				',
 				/* 1 */ $title,
@@ -155,7 +156,8 @@ class Boldgrid_Backup_Admin_Archives {
 		$markup = '<p class="subsubsub">' . implode( ' | ', $locations ) . '</p>';
 
 		// Create help text to go along with help icon.
-		$markup .= sprintf('
+		$markup .= sprintf(
+			'
 			<p class="help" data-id="mine-count">
 				%1$s
 			</p>',
@@ -170,18 +172,19 @@ class Boldgrid_Backup_Admin_Archives {
 	 *
 	 * This table is displayed on the Backup Archives page.
 	 *
-	 * @since 1.5.4
+	 * @since 1.6.0
 	 *
 	 * @return string
 	 */
 	public function get_table() {
 		$this->core->archives_all->init();
-		$backup = __( 'Backup', 'boldgrid-backup' );
+		$backup       = __( 'Backup', 'boldgrid-backup' );
 		$view_details = __( 'View details', 'boldgrid-backup' );
 
 		$table = $this->get_mine_count();
 
-		$table .= sprintf( '
+		$table .= sprintf(
+			'
 			<table class="wp-list-table widefat fixed striped pages">
 				<thead>
 					<td>%1$s</td>
@@ -198,7 +201,8 @@ class Boldgrid_Backup_Admin_Archives {
 			// dirlist -> lastmodunix -> mtime (last_modified in unix time).
 			$this->core->time->init( $archive['last_modified'], 'utc' );
 
-			$table .= sprintf( '
+			$table .= sprintf(
+				'
 				<tr>
 					<td>
 						%2$s
@@ -228,7 +232,8 @@ class Boldgrid_Backup_Admin_Archives {
 		';
 
 		if ( empty( $this->core->archives_all->all ) ) {
-			$table = sprintf( '
+			$table = sprintf(
+				'
 				<p>%1$s</p>',
 				__( 'You currently do not have any backups.', 'boldgrid-backup' )
 			);

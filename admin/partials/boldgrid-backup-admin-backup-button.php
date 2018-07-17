@@ -1,19 +1,29 @@
 <?php
 /**
+ * File: boldgrid-backup-admin-backup-button.php
+ *
  * Display a "Backup Site Now" button.
  *
+ * @link https://www.boldgrid.com
  * @since 1.3
  *
  * @package    Boldgrid_Backup
- * @subpackage Boldgrid_Backup/admin/partials/archives
+ * @subpackage Boldgrid_Backup/admin/partials
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
-defined( 'WPINC' ) ? : die;
+// phpcs:disable WordPress.VIP, WordPress.CSRF.NonceVerification.NoNonceVerification
+
+defined( 'WPINC' ) || die;
 
 $core = isset( $this->core ) ? $this->core : $this;
 
 // Are we loading the "protect now" form via ajax?
-$update_protection_ajax = ! empty( $_POST['action'] ) && 'boldgrid_backup_get_protect_notice' === $_POST['action'] && ! empty( $_POST['update_protection'] );
+$update_protection_ajax = ! empty( $_POST['action'] ) &&
+	'boldgrid_backup_get_protect_notice' === $_POST['action'] &&
+	! empty( $_POST['update_protection'] );
 
 return sprintf(
 	'<div id="backup-site-now-section">
@@ -36,5 +46,3 @@ return sprintf(
 	$update_protection_ajax || $core->auto_rollback->on_update_page ? 'data-updating="true"' : '',
 	/* 4 */ __( 'You may leave this page, doing so will not stop your backup.', 'boldgrid-backup' )
 );
-
-

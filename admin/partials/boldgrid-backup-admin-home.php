@@ -1,17 +1,20 @@
 <?php
 /**
- * Provide a admin area view for the plugin
+ * File: boldgrid-backup-admin-home.php
  *
  * This file is used to markup the admin-facing aspects of the plugin.
  *
- * @link http://www.boldgrid.com
+ * @link https://www.boldgrid.com
  * @since 1.0
  *
- * @package Boldgrid_Backup
+ * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin/partials
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
-defined( 'WPINC' ) ? : die;
+defined( 'WPINC' ) || die;
 
 /*
  * Variables passed by scope.
@@ -34,7 +37,8 @@ defined( 'WPINC' ) ? : die;
 $nav = include BOLDGRID_BACKUP_PATH . '/admin/partials/boldgrid-backup-admin-nav.php';
 
 // Premium advertisement on the bottom of the archives page.
-$ad = $this->config->is_premium_done ? '' : sprintf( '
+$ad = $this->config->is_premium_done ? '' : sprintf(
+	'
 	<div class="bg-box-bottom premium wp-clearfix">
 		%1$s
 		%2$s
@@ -45,7 +49,7 @@ $ad = $this->config->is_premium_done ? '' : sprintf( '
 
 // Backup now modal.
 $in_modal = true;
-$modal = include BOLDGRID_BACKUP_PATH . '/admin/partials/boldgrid-backup-admin-backup-modal.php';
+$modal    = include BOLDGRID_BACKUP_PATH . '/admin/partials/boldgrid-backup-admin-backup-modal.php';
 $in_modal = false;
 
 ?>
@@ -53,22 +57,22 @@ $in_modal = false;
 
 	<h1 class="wp-heading-inline"><?php esc_html_e( 'Backup Archives', 'boldgrid-backup' ); ?></h1>
 
-	<a href="#TB_inline?width=800&amp;height=600&amp;inlineId=backup_now_content" class="thickbox page-title-action page-title-action-primary"><?php echo __( 'Backup Site Now', 'boldgrid-backup' ); ?></a>
+	<a href="#TB_inline?width=800&amp;height=600&amp;inlineId=backup_now_content" class="thickbox page-title-action page-title-action-primary"><?php esc_html_e( 'Backup Site Now', 'boldgrid-backup' ); ?></a>
 
-	<a class="page-title-action add-new"><?php echo __( 'Upload Backup', 'boldgrid-backup' ); ?></a>
+	<a class="page-title-action add-new"><?php esc_html_e( 'Upload Backup', 'boldgrid-backup' ); ?></a>
 
 	<?php
-	echo $nav;
+	echo $nav; // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
 
-	include BOLDGRID_BACKUP_PATH . '/admin/partials/archives/add-new.php';
+	require BOLDGRID_BACKUP_PATH . '/admin/partials/archives/add-new.php';
 
-	echo $table;
+	echo $table; // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
 
-	echo $modal;
+	echo $modal; // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
 
-	include BOLDGRID_BACKUP_PATH . '/admin/partials/archives/note-pre-backup.php';
+	require BOLDGRID_BACKUP_PATH . '/admin/partials/archives/note-pre-backup.php';
 
-	echo $ad;
+	echo $ad; // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
 	?>
 
 </div>

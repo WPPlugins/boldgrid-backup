@@ -1,24 +1,23 @@
 <?php
 /**
- * Compressors.
+ * File: class-boldgrid-backup-admin-compressors.php
  *
- * @link  http://www.boldgrid.com
+ * @link  https://www.boldgrid.com
  * @since 1.5.1
  *
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
- * @copyright  BoldGrid.com
+ * @copyright  BoldGrid
  * @version    $Id$
- * @author     BoldGrid.com <wpb@boldgrid.com>
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
 /**
- * BoldGrid Backup Admin Compressors class.
+ * File: Boldgrid_Backup_Admin_Compressors
  *
  * @since 1.5.1
  */
 class Boldgrid_Backup_Admin_Compressors {
-
 	/**
 	 * The core class object.
 	 *
@@ -66,7 +65,7 @@ class Boldgrid_Backup_Admin_Compressors {
 	 * @return string
 	 */
 	public function get() {
-		$settings = $this->core->settings->get_settings();
+		$settings              = $this->core->settings->get_settings();
 		$available_compressors = $this->get_available();
 
 		/*
@@ -101,9 +100,9 @@ class Boldgrid_Backup_Admin_Compressors {
 	 */
 	public function set_php_zip() {
 		if ( Boldgrid_Backup_Admin_Compressor_Php_Zip::is_available() ) {
-			$settings = $this->core->settings->get_settings();
+			$settings               = $this->core->settings->get_settings();
 			$settings['compressor'] = 'php_zip';
-			$settings['extractor'] = 'php_zip';
+			$settings['extractor']  = 'php_zip';
 			return $this->core->settings->save( $settings );
 		}
 

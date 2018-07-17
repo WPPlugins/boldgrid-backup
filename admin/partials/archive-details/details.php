@@ -1,16 +1,22 @@
 <?php
 /**
+ * File: details.php
+ *
  * Render the details of a particular backup.
  *
- * @since 1.5.4
+ * @link https://www.boldgrid.com
+ * @since 1.6.0
  *
  * @package    Boldgrid_Backup
- * @subpackage Boldgrid_Backup/admin/partials
+ * @subpackage Boldgrid_Backup/admin/partials/archive-details
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  *
  * @param bool $archive_found Whether or not the archive was found.
  */
 
-defined( 'WPINC' ) ? : die;
+defined( 'WPINC' ) || die;
 
 $details = '';
 
@@ -18,39 +24,39 @@ $attribute = '<p><strong>%1$s</strong>: %2$s</p>';
 
 $datas = array(
 	array(
-		'key' => 'trigger',
+		'key'   => 'trigger',
 		'title' => __( 'Backup triggered by', 'boldgrid-backup' ),
 	),
 	array(
-		'key' => 'compressor',
+		'key'   => 'compressor',
 		'title' => __( 'Compressor', 'boldgrid-backup' ),
 	),
 	array(
-		'key' => 'duration',
-		'title' => __( 'Total duration', 'boldgrid-backup' ),
+		'key'    => 'duration',
+		'title'  => __( 'Total duration', 'boldgrid-backup' ),
 		'suffix' => ' ' . __( 'seconds', 'boldgrid-backup' ),
 	),
 	array(
-		'key' => 'db_duration',
-		'title' => __( 'Time to backup database', 'boldgrid-backup' ),
+		'key'    => 'db_duration',
+		'title'  => __( 'Time to backup database', 'boldgrid-backup' ),
 		'suffix' => ' ' . __( 'seconds', 'boldgrid-backup' ),
 	),
 	array(
-		'key' => 'mail_success',
-		'title' => __( 'Email sent after backup', 'boldgrid-backup' ),
+		'key'          => 'mail_success',
+		'title'        => __( 'Email sent after backup', 'boldgrid-backup' ),
 		'presentation' => 'bool',
 	),
 	array(
-		'key' => 'folder_include',
+		'key'   => 'folder_include',
 		'title' => __( 'Files included', 'boldgrid-backup' ),
 	),
 	array(
-		'key' => 'folder_exclude',
+		'key'   => 'folder_exclude',
 		'title' => __( 'Files excluded', 'boldgrid-backup' ),
 	),
 	array(
-		'key' => 'table_exclude',
-		'title' => __( 'Database tables excluded', 'boldgrid-backup' ),
+		'key'          => 'table_exclude',
+		'title'        => __( 'Database tables excluded', 'boldgrid-backup' ),
 		'presentation' => 'comma_implode',
 	),
 );
@@ -91,5 +97,3 @@ foreach ( $datas as $data ) {
 }
 
 return $details;
-
-

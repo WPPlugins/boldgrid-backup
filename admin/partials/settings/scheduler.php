@@ -1,11 +1,20 @@
 <?php
 /**
+ * File: scheduler.php
+ *
  * Show "Scheduler" on settings page.
  *
+ * @link https://www.boldgrid.com
  * @since 1.5.1
+ *
+ * @package    Boldgrid_Backup
+ * @subpackage Boldgrid_Backup/admin/partials/settings
+ * @copyright  BoldGrid
+ * @version    $Id$
+ * @author     BoldGrid <support@boldgrid.com>
  */
 
-defined( 'WPINC' ) ? : die;
+defined( 'WPINC' ) || die;
 
 $schedulers_available = $this->core->scheduler->get_available();
 
@@ -35,7 +44,8 @@ foreach ( $schedulers_available as $key => $scheduler_data ) {
 
 $scheduler_select = sprintf( '<select name="scheduler" id="scheduler">%1$s</select>', $scheduler_options );
 
-return sprintf( '
+return sprintf(
+	'
 	<div class="bg-box">
 		<div class="bg-box-top">
 			%1$s
@@ -49,5 +59,3 @@ return sprintf( '
 	$scheduler_select,
 	$wp_cron_warning
 );
-
-
