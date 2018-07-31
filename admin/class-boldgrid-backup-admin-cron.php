@@ -38,6 +38,20 @@ class Boldgrid_Backup_Admin_Cron {
 	public $run_jobs = 'cron/run-jobs.php';
 
 	/**
+	 * Cron command.
+	 *
+	 * This is the base of most of our cron commands.
+	 *
+	 * The following was added as of 1.6.5 for those hosts that have register_argc_argv disabled:
+	 * -d register_argc_argv="1"
+	 *
+	 * @since 1.6.5
+	 * @access private
+	 * @var string
+	 */
+	private $cron_command = 'php -d register_argc_argv="1" -qf';
+
+	/**
 	 * A cron secret used to validate unauthenticated crontab jobs.
 	 *
 	 * @since 1.6.1-rc.1
@@ -132,7 +146,7 @@ class Boldgrid_Backup_Admin_Cron {
 		// Build cron job line in crontab format.
 		$entry = $date->format( 'i G' ) . ' * * ';
 
-		$entry .= $days_scheduled_list . ' php -qf "' . dirname( dirname( __FILE__ ) ) .
+		$entry .= $days_scheduled_list . ' ' . $this->cron_command . ' "' . dirname( dirname( __FILE__ ) ) .
 			'/boldgrid-backup-cron.php" mode=backup siteurl=' . get_site_url() . ' id=' .
 			$this->core->get_backup_identifier() . ' secret=' . $this->get_cron_secret();
 
@@ -244,7 +258,7 @@ class Boldgrid_Backup_Admin_Cron {
 		}
 
 		// Build cron job line in crontab format.
-		$entry = date( $minute . ' ' . $hour, $deadline ) . ' * * ' . date( 'w' ) . ' php -qf "' .
+		$entry = date( $minute . ' ' . $hour, $deadline ) . ' * * ' . date( 'w' ) . ' ' . $this->cron_command . ' "' .
 			dirname( dirname( __FILE__ ) ) . '/boldgrid-backup-cron.php" mode=restore siteurl=' .
 			get_site_url() . ' id=' . $this->core->get_backup_identifier() . ' secret=' .
 			$this->get_cron_secret() . ' archive_key=' . $archive_key .
@@ -329,12 +343,13 @@ class Boldgrid_Backup_Admin_Cron {
 	 */
 	public function schedule_jobs() {
 		$entry = sprintf(
-			'*/5 * * * * php -qf "%1$s/%2$s" siteurl=%3$s id=%4$s secret=%5$s > /dev/null 2>&1',
+			'*/5 * * * * %6$s "%1$s/%2$s" siteurl=%3$s id=%4$s secret=%5$s > /dev/null 2>&1',
 			dirname( dirname( __FILE__ ) ),
 			$this->run_jobs,
 			get_site_url(),
 			$this->core->get_backup_identifier(),
-			$this->get_cron_secret()
+			$this->get_cron_secret(),
+			$this->cron_command
 		);
 
 		return $this->update_cron( $entry );
@@ -561,6 +576,27 @@ class Boldgrid_Backup_Admin_Cron {
 	}
 
 	/**
+	 * Delete all cron entries that contain a string.
+	 *
+	 * @since 1.6.5
+	 *
+	 * @param string $string The string to look for.
+	 */
+	public function entry_delete_contains( $string ) {
+		$all_entries = $this->get_all();
+
+		if ( ! is_array( $all_entries ) ) {
+			return;
+		}
+
+		foreach ( $all_entries as $entry ) {
+			if ( false !== strpos( $entry, $string ) ) {
+				$this->entry_delete( $entry );
+			}
+		}
+	}
+
+	/**
 	 * Determine if an entry exists in the crontab.
 	 *
 	 * @since 1.6.0
@@ -571,7 +607,36 @@ class Boldgrid_Backup_Admin_Cron {
 	public function entry_exists( $entry ) {
 		$all_entries = $this->get_all();
 
+		if ( empty( $all_entries ) ) {
+			return false;
+		}
+
 		return false !== array_search( $entry, $all_entries, true );
+	}
+
+	/**
+	 * Search for cron entries that contain a specfic string.
+	 *
+	 * @since 1.6.5
+	 *
+	 * @param  string $search String to search for.
+	 * @return array          An array of matches.
+	 */
+	public function entry_search( $search ) {
+		$matches = array();
+		$entries = $this->get_all();
+
+		if ( empty( $entries ) ) {
+			return $matches;
+		}
+
+		foreach ( $entries as $entry ) {
+			if ( false !== strpos( $entry, $search ) ) {
+				$matches[] = $entry;
+			}
+		}
+
+		return $matches;
 	}
 
 	/**
@@ -593,8 +658,31 @@ class Boldgrid_Backup_Admin_Cron {
 			return false;
 		}
 
-		$command = 'crontab -l';
-		$crontab = $this->core->execute_command( $command, null, $success );
+		/*
+		 * Attempt to read the crontab.
+		 *
+		 * Historically, we just read the output of "crontab -l". In certain scenarious, this does
+		 * not return the full output of the command. Another solution would be to output that command
+		 * to a file, and then read the file.
+		 *
+		 * As of 1.6.5, we'll first try the latter option.
+		 */
+		if ( $this->core->backup_dir->can_exec_write() ) {
+			$crontab_file_path = $this->core->backup_dir->get_path_to( 'crontab' );
+
+			// Write crontab to temp file.
+			$command = sprintf( 'crontab -l > %1$s', $crontab_file_path );
+			$this->core->execute_command( $command, null, $success );
+
+			// Read the crontab from temp file.
+			$crontab = $this->core->wp_filesystem->get_contents( $crontab_file_path );
+			$success = false !== $crontab;
+
+			$this->core->wp_filesystem->delete( $crontab_file_path );
+		} else {
+			$command = 'crontab -l';
+			$crontab = $this->core->execute_command( $command, null, $success );
+		}
 
 		if ( ! $success ) {
 			return false;

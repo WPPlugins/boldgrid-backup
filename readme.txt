@@ -2,9 +2,9 @@
 Contributors: boldgrid, joemoto, imh_brad, rramo012, timph, bgnicolepaschen
 Tags: boldgrid, backup, restore, migrate, migration
 Requires at least: 4.4
-Tested up to: 4.9.6
+Tested up to: 4.9.8
 Requires PHP: 5.3
-Stable tag: 1.6.3
+Stable tag: 1.6.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,14 @@ WordPress backup and restoration with update protection.
 1. Activate the plugin through the Plugins menu in WordPress.
 
 == Changelog ==
+
+= 1.6.5 =
+
+Release Date: July 31st, 2018
+
+* New feature: Preflight test to see if server time zone matches cron time.
+* Bug fix: argv variables missing, Enabled register_argc_argv within cron command.
+* Bug fix: Failed crons now write to log.
 
 = 1.6.4 =
 

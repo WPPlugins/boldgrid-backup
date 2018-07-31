@@ -39,7 +39,6 @@ class Start {
 	 *
 	 * @uses \Boldgrid\Library\Library\Configs()
 	 * @uses \Boldgrid\Library\Library\ReleaseChannel()
-	 * @uses \Boldgrid\Library\Library\Key()
 	 * @uses \Boldgrid\Library\Plugin\Installer()
 	 * @uses \Boldgrid\Library\Library\Start::getReleaseChannel()
 	 *
@@ -50,12 +49,24 @@ class Start {
 
 		$this->configs = new Configs( $configs );
 		$this->releaseChannel = new ReleaseChannel;
+		Configs::setItem( 'start', $this );
 
 		if ( Configs::get( 'keyValidate' ) ) {
-			$this->key = new Key( $this->getReleaseChannel() );
+			$this->setupKeyConnections();
 		}
 
 		add_action( 'admin_init' , array( $this, 'loadPluginInstaller' ) );
+	}
+
+	/**
+	 * Setup the connect key prompts & validation.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @uses \Boldgrid\Library\Library\Key()
+	 */
+	public function setupKeyConnections() {
+		$this->key = $this->key ?: new Key( $this->releaseChannel );
 	}
 
 	/**
@@ -67,6 +78,17 @@ class Start {
 	 */
 	public function getReleaseChannel() {
 		return $this->releaseChannel;
+	}
+
+	/**
+	 * Get key class property.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return object $key Library\Key object.
+	 */
+	public function getKey() {
+		return $this->key;
 	}
 
 	/**
@@ -86,6 +108,11 @@ class Start {
 
 		$pluginChecker = new \Boldgrid\Library\Library\Plugin\Checker();
 		$pluginChecker->run();
+
+		Configs::setItem( 'menu-external', new Menu\External() );
+		Configs::setItem( 'menu-reseller', new Menu\Reseller() );
+		Configs::setItem( 'page-connect', new Page\Connect() );
+		Configs::setItem( 'assets', new Asset() );
 	}
 
 	/**

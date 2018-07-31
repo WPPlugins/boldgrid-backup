@@ -9,8 +9,8 @@ BOLDGRID.LIBRARY.Api = function( $ ) {
 	 * Set key if parameter is set.
 	 */
 	$( function() {
-		var $activateKey = self.GetURLParameter( 'activateKey' ),
-			notice = $( '#container_boldgrid_api_key_notice' );
+		var $activateKey = self.GetURLParameter( 'activateKey' );
+		notice = $( '#container_boldgrid_api_key_notice' );
 
 		if ( $activateKey ) {
 			document.getElementById( 'boldgrid_api_key' ).value = $activateKey;
@@ -134,7 +134,21 @@ BOLDGRID.LIBRARY.Api = function( $ ) {
 			// show the loading graphic.
 			$( '#boldgrid-api-loading', notice ).show();
 		});
+
+		self._setupChangeKey();
 	});
+
+	/**
+	 * When a user clicks on change connect key, change the presentation to key input.
+	 *
+	 * @since 2.4.0
+	 */
+	this._setupChangeKey = function() {
+		notice.find( 'a[data-action="change-connect-key"]' ).on( 'click', function ( e ) {
+			e.preventDefault();
+			notice.attr( 'data-notice-state', 'no-key-added' );
+		} );
+	};
 
 	/**
 	 * Get parameter from URL
@@ -180,7 +194,7 @@ BOLDGRID.LIBRARY.Api = function( $ ) {
 	 * Set the API key.
 	 */
 	this.set = function( key ) {
-		var data, nonce, wpHttpReferer;
+		var data, nonce, wpHttpReferer, $noticeContainer;
 		// Get the wpnonce and referer values.
 		nonce = $( '#set_key_auth', notice ).val();
 		wpHttpReferer = $( '[name="_wp_http_referer"]', notice ).val();
@@ -191,40 +205,50 @@ BOLDGRID.LIBRARY.Api = function( $ ) {
 			'_wp_http_referer' : wpHttpReferer,
 		};
 
+		$noticeContainer = $( '#container_boldgrid_api_key_notice' );
+
+		var fail = function ( message ) {
+			message = message || 'An unexpected error occured. Please try again later.';
+
+			$( '#boldgrid-api-loading', $noticeContainer ).hide();
+			$( '#submit_api_key', $noticeContainer ).show();
+			$( '#boldgrid_api_key_notice_message', $noticeContainer )
+				.html( message )
+				.addClass( 'error-color' );
+		};
+
 		$.post( ajaxurl, data, function( response ) {
 			// Declare variables.
-			var response, message,
-				notice = $( '#container_boldgrid_api_key_notice' );
+			var message;
 
 			// If the key was saved successfully.
 			if ( response.success ) {
 				// Change the notice from red to green.
-				notice.toggleClass( 'error' ).toggleClass( 'updated' );
+				$noticeContainer.toggleClass( 'error' ).toggleClass( 'updated' );
+				$noticeContainer.addClass( 'success-add-key' );
 
 				// Initiate tracking iframe.
 				self.trackActivation();
 
-				$( '#boldgrid_api_key_notice_message', notice )
-					.html( response.data.message + ' <a onClick="window.location.reload(true)" style="cursor:pointer;"> Dismiss Notification</a>' );
+				$( '#boldgrid_api_key_notice_message', $noticeContainer )
+					.html( response.data.message + ' <a class="dismiss-notification" onClick="window.location.reload(true)" style="cursor:pointer;"> Dismiss Notification</a>' );
 
 				// Remove the loading graphic since success.
-				$( '#boldgrid-api-loading', notice ).fadeOut();
+				$( '#boldgrid-api-loading', $noticeContainer ).fadeOut();
 
 				// Finally hide the input elements as we do not need them anymore.
-				$( '#boldgrid_api_key', notice ).fadeOut();
+				$( '#boldgrid_api_key', $noticeContainer ).fadeOut();
 
 				// Reload page after 3 seconds.
 				setTimeout( function() {
 					window.location.reload();
-				}, 3000 );
+				}, 2000 );
 			} else {
-				$( '#boldgrid-api-loading', notice ).hide();
-				$( '#submit_api_key', notice ).show();
-				$( '#boldgrid_api_key_notice_message', notice )
-					.html( response.data.message )
-					.addClass( 'error-color' );
+				fail( response.data ? response.data.message : null );
 			}
-		});
+		} ).fail( function() {
+			fail();
+		} );
 	};
 };
 

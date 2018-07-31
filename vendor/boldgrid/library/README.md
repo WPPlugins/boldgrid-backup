@@ -11,7 +11,19 @@ composer require boldgrid/library
 
 ## Changelog ##
 
-### 2.3.6 In progress ###
+### 2.4.2 ###
+* Bug fix: Show timeout message when saving key times out.
+* Bug fix: Misc bug fuxes.
+
+### 2.4.1 ###
+* Fix: Display issue with key entry prompt HTML.
+
+### 2.4.0 ###
+* Feature: JIRA BGTHEME-361 BoldGrid Connect Page.
+* Feature: JIRA BGTHEME-361 Admin Bar Menus.
+* Update:  JIRA WPB-3922    Updated license API to v2.
+
+### 2.3.6 ###
 * Update:  JIRA BGINSP-23   Updated "boldgrid_available" transient lifetime and checking. Also fixed fatal error when API has an error response.
 
 ### 2.3.5 ###

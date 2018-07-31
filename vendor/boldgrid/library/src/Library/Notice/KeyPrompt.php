@@ -12,6 +12,7 @@
 namespace Boldgrid\Library\Library\Notice;
 
 use Boldgrid\Library\Library;
+use Boldgrid\Library\Library\Configs;
 
 /**
  * BoldGrid Library Key Prompt Notice.
@@ -94,6 +95,7 @@ class KeyPrompt {
 		$msg->success = esc_html__( 'Your api key has been saved successfully.', 'boldgrid-inspirations' );
 		$msg->error = sprintf( esc_html__( 'Your API key appears to be invalid!%sPlease try to enter your BoldGrid Connect Key again.', 'boldgrid-inspirations' ), '<br />' );
 		$msg->nonce = esc_html__( 'Security violation!  An invalid nonce was detected.', 'boldgrid-inspirations' );
+		$msg->timeout = esc_html__( 'Connection timed out. Please try again.', 'boldgrid-inspirations' );
 
 		return $this->messages = $msg;
 	}
@@ -114,6 +116,26 @@ class KeyPrompt {
 			'bglib-api-notice-js',
 			Library\Configs::get( 'libraryUrl' ) .  'src/assets/js/api-notice.js'
 		);
+	}
+
+	/**
+	 * Get the current state of the BoldGrid Connect Key.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return string State, what to display when the prompt loads.
+	 */
+	public static function getState() {
+		$state = 'no-key-added';
+		$license = Configs::get( 'start' )->getKey()->getLicense();
+
+		if ( $license ) {
+			$isPremium = $license->isPremium( 'boldgrid-inspirations' );
+			$license = $isPremium ? 'premium' : 'basic';
+			$state = $license . '-key-active';
+		}
+
+		return $state;
 	}
 
 	/**
@@ -164,6 +186,11 @@ class KeyPrompt {
 	 * @hook: wp_ajax_addKey
 	 */
 	public function addKey() {
+
+		//When adding Keys, delete the transient to make sure we get new license info.
+		delete_site_transient( 'bg_license_data' );
+		delete_site_transient( 'boldgrid_api_data' );
+
 		$key = $this->validate();
 		$data = $this->key->callCheckVersion( array( 'key' => $key ) );
 		$msg = $this->getMessages();
@@ -172,7 +199,8 @@ class KeyPrompt {
 			$this->key->save( $data, $key );
 			wp_send_json_success( array( 'message' => $msg->success ) );
 		} else {
-			wp_send_json_error( array( 'message' => $msg->error ) );
+			$is_timeout = false !== strpos( $data, 'cURL error 28:' );
+			wp_send_json_error( array( 'message' => $is_timeout ? $msg->timeout : $msg->error ) );
 		}
 	}
 

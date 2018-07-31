@@ -22,7 +22,6 @@ use Boldgrid\Library\Library;
  * @since 1.0.0
  */
 class License {
-
 	/**
 	 * @access private
 	 *
@@ -39,6 +38,15 @@ class License {
 		$license,
 		$licenseString,
 		$data;
+
+	/**
+	 * API version number.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @var int
+	 */
+	private $apiVersion = 2;
 
 	/**
 	 * Initialize class and set class properties.
@@ -134,7 +142,8 @@ class License {
 	private function setLicense() {
 		if ( ! get_option( 'boldgrid_api_key' ) ) {
 			$license = 'Missing Connect Key';
-		} else if ( ! $license = $this->getTransient() ) {
+		} else if ( ! ( $license = $this->getTransient() ) || ! $this->isVersionValid( $license ) ) {
+			delete_site_transient( $this->getKey() );
 			$license = $this->getRemoteLicense();
 		}
 
@@ -187,7 +196,7 @@ class License {
 					$license->cipher,
 					$license->key,
 					0,
-					base64_decode( $license->iv )
+					urldecode( $license->iv )
 				)
 			);
 		}
@@ -240,12 +249,16 @@ class License {
 	/**
 	 * Get the latest license data from the API server.
 	 *
+	 * The current API version is 2.
+	 *
 	 * @since  1.0.0
 	 *
 	 * @return mixed $response The remote license data object or error string.
 	 */
 	private function getRemoteLicense() {
-		$call = new Api\Call( Configs::get( 'api' ) . '/api/plugin/getLicense' );
+		$call = new Api\Call( Configs::get( 'api' ) . '/api/plugin/getLicense?v=' .
+			$this->apiVersion );
+
 		if ( ! $response = $call->getError() ) {
 			$response = $call->getResponse()->result->data;
 		}
@@ -260,7 +273,7 @@ class License {
 	 *
 	 * @return string $key The key class property.
 	 */
-	protected function getKey() {
+	public function getKey() {
 		return $this->key;
 	}
 
@@ -346,6 +359,7 @@ class License {
 	 */
 	public function initLicense() {
 		$this->license = $this->setLicense();
+
 		if ( is_object( $this->getLicense() ) ) {
 			$this->data = $this->setData();
 			$this->setTransient( $this->getData() );
@@ -369,5 +383,24 @@ class License {
 		$this->licenseString = $isPremium ? __( 'Premium' ) : __( 'Free' );
 
 		return $isPremium;
+	}
+
+	/**
+	 * Check if the license version and encoding is correct.
+	 *
+	 * The license data is valid (for the API version) if the "version" and "iv" properties are set,
+	 * the decoded initialization vector (iv) is 16 characters in length, and the "version" is
+	 * $this->apiVersion.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @param Object $license Current license data.
+	 *
+	 * @return bool
+	 */
+	public function isVersionValid( $license ) {
+		return ( ! empty( $license->version ) && ! empty( $license->iv ) &&
+			16 === strlen( urldecode( $license->iv ) ) &&
+			$this->apiVersion === $license->version );
 	}
 }

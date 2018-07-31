@@ -1,6 +1,38 @@
 <div id="container_boldgrid_api_key_notice"
 	class="boldgrid-notice library error notice is-dismissible"
-	data-notice-id="bg-key-prompt">
+	data-notice-id="bg-key-prompt"
+	data-notice-state="<?php echo \Boldgrid\Library\Library\Notice\KeyPrompt::getState() ?>"
+	>
+	<div class="premium-key-active key-entry-message">
+		<h2 class="dashicons-before dashicons-admin-network">
+			<?php esc_html_e( 'Premium BoldGrid Connect Key', 'boldgrid-inspirations' )?></h2>
+		<p>
+			<?php esc_html_e( 'Awesome! You have Premium Connect Key saved on this site.' ) ?>
+		</p>
+		<p>
+			<?php printf( esc_html__( 'Make sure you\'re getting the most out of your premium subscription by installing our other %sBoldGrid plugins%s. As a Premium user, you also have unlimited access to %sCloud WordPress%s where you can create new WordPress sites for free. If you need any help, our support team is eager to serve!', 'boldgrid-inspirations' ),
+				'<a href="https://www.boldgrid.com/wordpress-plugins/" target="_blank">', '</a>',
+				'<a href="https://www.boldgrid.com/central/get-it-now" target="_blank">', '</a>'
+			) ?>
+		</p>
+		<p class='change-key'><a href="#" data-action="change-connect-key"><?php _e( 'Click here to change your Connect Key' ) ?></a></p>
+	</div>
+	<div class="basic-key-active key-entry-message">
+		<h2 class="dashicons-before dashicons-admin-network">
+			<?php esc_html_e( 'Free BoldGrid Connect Key', 'boldgrid-inspirations' )?></h2>
+
+		<?php if ( ! $enableClaimMessage ) { ?>
+		<p>
+			<?php esc_html_e( 'Thank you for adding your Connect Key. Try upgrading to a Premium subscription for full access to BoldGrid!', 'boldgrid-inspirations' ); ?>
+		</p>
+		<p><a target="_blank" href="https://www.boldgrid.com/connect-keys?source=library-prompt"
+				class="button button-primary"><?php _e( 'Upgrade' ) ?></a>
+		</p>
+		<?php } else {
+			include __DIR__ . '/EnvatoFreeKey.php';
+		} ?>
+		<p class='change-key'><a href="#" data-action="change-connect-key"><?php _e( 'Click here to change your Connect Key' ) ?></a></p>
+	</div>
 	<div class="api-notice">
 		<h2 class="dashicons-before dashicons-admin-network">
 			<?php esc_html_e( 'Enter Your BoldGrid Connect Key', 'boldgrid-inspirations' ); ?>
@@ -11,8 +43,8 @@
 		<form id="boldgrid-api-form" autocomplete="off">
 			<?php wp_nonce_field( 'boldgrid_set_key', 'set_key_auth' ); ?>
 			<div class="tos-box">
-				<input id="tos-box" type="checkbox" value="0">
-				<?php printf( esc_html__( 'I agree to the %sTerms of Use and Privacy Policy%s.', 'boldgrid-inspirations' ), '<a href="https://www.boldgrid.com/software-privacy-policy/" target="_blank">', '</a>' ); ?>
+				<label><input id="tos-box" type="checkbox" value="0">
+				<?php printf( esc_html__( 'I agree to the %sTerms of Use and Privacy Policy%s.', 'boldgrid-inspirations' ), '<a href="https://www.boldgrid.com/software-privacy-policy/" target="_blank">', '</a>' ); ?></label>
 			</div>
 			<br />
 			<input type="text" id="boldgrid_api_key" maxlength="37" placeholder="XXXXXXXX - XXXXXXXX - XXXXXXXX - XXXXXXXX" autocomplete="off" />
@@ -23,30 +55,23 @@
 				<div id="boldgrid-api-loading" class="boldgrid-wp-spin"></div>
 			</span>
 		</form>
-		<br />
 		<?php
-// Display either the Envato message or the default signup message.
-if ( $enableClaimMessage ) {
-	printf(
-		esc_html__(
-			'Thank you for your Envato Market purchase.%sPlease visit %sBoldGrid Central%s to link your accounts and claim your Premium Connect Key.',
-			'boldgrid-inspirations'
-		),
-		'<br />',
-		'<a target="_blank" href="https://www.boldgrid.com/central/code/envato">',
-		'</a>'
-	);
-} else {
-		?>
-		<a href="#" class="boldgridApiKeyLink">
-		<?php
-	esc_html_e( 'Don\'t have a Connect Key yet or lost your Key?', 'boldgrid-inspirations' );
-		?>
-		</a>
-		<?php
-}
-		?>
+		if ( $enableClaimMessage ) {
+			include __DIR__ . '/Envato.php';
+		} else {
+			// Display either the Envato message or the default signup message.
+			?>
+				<p><a href="#" class="boldgridApiKeyLink">
+				<?php
+			esc_html_e( 'Don\'t have a Connect Key yet or lost your Key?', 'boldgrid-inspirations' );
+				?>
+			</a></p>
+		<?php } ?>
 	</div>
+	<?php
+	// Display either the Envato message or the default signup message.
+
+	?>
 	<div class="new-api-key hidden">
 		<h2 class="dashicons-before dashicons-admin-network">
 			<?php esc_html_e( 'Request a BoldGrid Connect Key', 'boldgrid-inspirations' ); ?>

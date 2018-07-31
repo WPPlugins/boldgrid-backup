@@ -49,6 +49,15 @@ class Key {
 	protected $releaseChannel;
 
 	/**
+	 * @access protected
+	 *
+	 * @since 2.4.0
+	 *
+	 * @var \Boldgrid\Library\Library\Notice
+	 */
+	protected $notice;
+
+	/**
 	 * Initialize class and set class properties.
 	 *
 	 * @since 1.0.0
@@ -59,8 +68,7 @@ class Key {
 		$this->releaseChannel = $releaseChannel;
 		$this->setValid();
 		$this->setLicense();
-		$this->setNotice();
-		$this->addNotices();
+		$this->notice = $this->setNotice();
 	}
 
 	/**
@@ -83,6 +91,17 @@ class Key {
 	 */
 	public function getLicense() {
 		return $this->license;
+	}
+
+	/**
+	 * Get the currently set notice.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @return \Boldgrid\Library\Library\Notice Notice set.
+	 */
+	public function getNotice() {
+		return $this->notice;
 	}
 
 	/**
@@ -136,14 +155,18 @@ class Key {
 	 *
 	 * @since 1.0.0
 	 */
-	public function setNotice() {
+	public function setNotice( $forceDisplay = false ) {
+		if ( $this->notice ) {
+			return $this->notice;
+		}
+
 		// If we already have transient data saying the API is not available.
 		if ( 0 === get_site_transient( 'boldgrid_available' ) ) {
 			return new Notice( 'ConnectionIssue' );
 		}
 
 		// If we don't have a key stored, or this is not a valid response when calling.
-		if ( ! Configs::get( 'key' ) || ! self::$valid ) {
+		if ( ! Configs::get( 'key' ) || ! self::$valid || $forceDisplay ) {
 			return new Notice( 'keyPrompt', $this );
 		}
 	}
@@ -287,16 +310,5 @@ class Key {
 
 		// Return back the transient data object.
 		return $data;
-	}
-
-	/**
-	 * Add additional admin notices.
-	 *
-	 * @since 2.1.0
-	 *
-	 * @see \Boldgrid\Library\Library\Notice()
-	 */
-	public function addNotices() {
-		$claimPremiumKey = new Notice( 'ClaimPremiumKey', $this );
 	}
 }
