@@ -93,6 +93,17 @@ class Ui {
 			Library\Configs::get( 'libraryUrl' ) . 'src/assets/js/sticky.js',
 			'jquery'
 		);
+
+		wp_register_style(
+			'bglib-attributes-css',
+			Library\Configs::get( 'libraryUrl' ) . 'src/assets/css/attributes.css'
+		);
+
+		wp_register_script(
+			'bglib-attributes-js',
+			Library\Configs::get( 'libraryUrl' ) . 'src/assets/js/attributes.js',
+			'jquery'
+		);
 	}
 
 	/**
@@ -101,6 +112,8 @@ class Ui {
 	 * @since 1.1.7
 	 *
 	 * @hook Boldgrid\Library\Ui\render_col_container
+	 *
+	 * @uses $_REQUEST['section'] Section to switch to on load.
 	 *
 	 * @param  array $sections {
 	 *     An array of data used to create a left and right columned page.
@@ -123,7 +136,8 @@ class Ui {
 
 		$section_count = 0;
 
-		$show_section = ! empty( $_GET['section'] ) ? $_GET['section'] : null;
+		$show_section = ! empty( $_REQUEST['section'] ) ?
+			sanitize_key( $_REQUEST['section'] ) : null;
 
 		$content = '';
 		$navigation = '<ul class="bg-left-nav">';

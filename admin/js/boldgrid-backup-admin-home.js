@@ -18,12 +18,14 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 
 	// General Variables.
 	var self = this,
+		lang = BoldGridBackupAdminHome,
 		$fileInput = $( 'input:file' ),
 		$mineCount = $( '.mine' ),
 		$mineCountHelp = $( '.subsubsub' ).find( '.dashicons' );
 
 	// Onload event listener.
 	$( function() {
+		var $urlImportSection = $( '#url-import-section' );
 
 		// On click action for the Upload button.
 		$( '#upload-archive-form' )
@@ -50,6 +52,17 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 		$mineCount.on( 'click', self.onClickCount ).on( 'mouseover', function() {
 			$mineCountHelp.bgbuDrawAttention();
 		} );
+
+		$urlImportSection
+			.find( 'input' )
+			.first()
+			.keypress( function( e ) {
+				if ( 13 === e.which ) {
+					self.urlUpload( e );
+				}
+			} );
+
+		$urlImportSection.find( '.button' ).on( 'click', self.urlUpload );
 	} );
 
 	/**
@@ -190,6 +203,91 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 		$( this )
 			.next( '.help' )
 			.toggle();
+	};
+
+	/**
+	 * Upload a file from a URL address.
+	 *
+	 * @since 1.7.0
+	 */
+	self.urlUpload = function( e ) {
+		var jqxhr,
+			$this = $( this ),
+			$spinner = $this.next(),
+			$notice = $( '#url-import-notice' ),
+			urlRegex = new RegExp( lang.urlRegex, 'i' ),
+			data = {
+				action: 'boldgrid_backup_url_upload',
+				_wpnonce: $( '[name="_wpnonce"]' ).val(),
+				_wp_http_referer: $( '[name="_wp_http_referer"]' ).val(),
+				url: $( '[name="url"]' ).val()
+			};
+
+		e.preventDefault();
+
+		if ( ! urlRegex.test( data.url ) ) {
+			$notice
+				.removeClass( 'notice-success' )
+				.addClass( 'notice-error' )
+				.html( lang.invalidUrl )
+				.wrapInner( '<p></p>' )
+				.show();
+
+			return;
+		}
+
+		$notice
+			.removeClass( 'notice-error' )
+			.addClass( 'notice-success' )
+			.empty()
+			.hide();
+
+		$this.attr( 'disabled', 'disabled' );
+
+		$spinner.addClass( 'inline' );
+
+		jqxhr = $.post( ajaxurl, data, function( response ) {
+			if ( response.data !== undefined && response.data.filepath !== undefined ) {
+				$notice
+					.removeClass( 'notice-error' )
+					.addClass( 'notice-success' )
+					.html(
+						lang.savedTo +
+							response.data.filepath +
+							' <a href="' +
+							response.data.detailsUrl +
+							'">' +
+							lang.viewDetails +
+							'</a>'
+					);
+			} else if ( response.data !== undefined && response.data.error !== undefined ) {
+				$notice
+					.removeClass( 'notice-success' )
+					.addClass( 'notice-error' )
+					.html( response.data.error );
+
+				$this.removeAttr( 'disabled' );
+			} else {
+				$notice
+					.removeClass( 'notice-success' )
+					.addClass( 'notice-error' )
+					.html( lang.unknownError );
+
+				$this.removeAttr( 'disabled' );
+			}
+		} )
+			.error( function() {
+				$notice
+					.removeClass( 'notice-success' )
+					.addClass( 'notice-error' )
+					.html( lang.ajaxError + jqxhr.status + ' (' + jqxhr.statusText + ')' );
+
+				$this.removeAttr( 'disabled' );
+			} )
+			.always( function() {
+				$notice.wrapInner( '<p></p>' ).show();
+				$spinner.removeClass( 'inline' );
+			} );
 	};
 };
 

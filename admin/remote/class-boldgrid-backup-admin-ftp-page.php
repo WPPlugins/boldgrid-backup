@@ -46,26 +46,30 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 	 * @since 1.6.0
 	 */
 	public function enqueue_scripts() {
-		$handle = 'boldgrid-backup-admin-ftp-settings';
-		wp_register_script(
-			$handle,
-			plugin_dir_url( dirname( __FILE__ ) ) . 'js/' . $handle . '.js',
-			array( 'jquery' ),
-			BOLDGRID_BACKUP_VERSION,
-			false
-		);
-		$translation = array(
-			'default_port' => $this->core->ftp->default_port,
-		);
-		wp_localize_script( $handle, 'BoldGridBackupAdminFtpSettings', $translation );
-		wp_enqueue_script( $handle );
+		if ( $this->core->utility->is_admin_page( 'boldgrid-backup-ftp' ) ) {
+			$handle = 'boldgrid-backup-admin-ftp-settings';
+			wp_register_script(
+				$handle,
+				plugin_dir_url( dirname( __FILE__ ) ) . 'js/' . $handle . '.js',
+				array( 'jquery' ),
+				BOLDGRID_BACKUP_VERSION,
+				false
+			);
+			$translation = array(
+				'default_port' => $this->core->ftp->default_port,
+			);
+			wp_localize_script( $handle, 'BoldGridBackupAdminFtpSettings', $translation );
+			wp_enqueue_script( $handle );
 
-		wp_enqueue_style(
-			$handle,
-			plugin_dir_url( dirname( __FILE__ ) ) . 'css/' . $handle . '.css',
-			array(),
-			BOLDGRID_BACKUP_VERSION
-		);
+			wp_enqueue_style(
+				$handle,
+				plugin_dir_url( dirname( __FILE__ ) ) . 'css/' . $handle . '.css',
+				array(),
+				BOLDGRID_BACKUP_VERSION
+			);
+
+			wp_enqueue_style( 'boldgrid-backup-admin-hide-all' );
+		}
 	}
 
 	/**
@@ -78,8 +82,15 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 			return false;
 		}
 
-		$this->enqueue_scripts();
-		wp_enqueue_style( 'boldgrid-backup-admin-hide-all' );
+		// Used with wp_kses call below.
+		$allowed_html = array(
+			'div'  => array(
+				'class' => array(),
+			),
+			'span' => array(
+				'class' => array(),
+			),
+		);
 
 		// Blank data, used when deleting settings.
 		$type       = $this->core->ftp->default_type;
@@ -100,8 +111,10 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 
 		switch ( $action ) {
 			case 'save':
-				esc_html( $this->core->elements['long_checking_creds'] );
-				ob_flush();
+				echo wp_kses( $this->core->elements['long_checking_creds'], $allowed_html );
+				if ( ob_get_level() > 0 ) {
+					ob_flush();
+				}
 				flush();
 
 				$this->settings_save();
@@ -148,8 +161,21 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 	 * Process the user's request to update their FTP settings.
 	 *
 	 * @since 1.6.0
+	 *
+	 * @return bool
 	 */
 	public function settings_save() {
+		$success = true;
+
+		if ( ! check_ajax_referer( 'bgb-settings-ftp', 'ftp_auth' ) ) {
+			do_action(
+				'boldgrid_backup_notice',
+				__( 'Unauthorized request.', 'boldgrid-backup' ),
+				'notice error is-dismissible'
+			);
+
+			return false;
+		}
 
 		// Readability.
 		$ftp = $this->core->ftp;
@@ -158,7 +184,7 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 			return false;
 		}
 
-		if ( empty( $_POST ) ) { // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
+		if ( empty( $_POST ) ) {
 			return false;
 		}
 
@@ -184,9 +210,12 @@ class Boldgrid_Backup_Admin_Ftp_Page {
 
 		if ( ! empty( $ftp->errors ) ) {
 			do_action( 'boldgrid_backup_notice', implode( '<br /><br />', $ftp->errors ) );
+			$success = false;
 		} else {
 			update_site_option( 'boldgrid_backup_settings', $settings );
 			do_action( 'boldgrid_backup_notice', __( 'Settings saved.', 'boldgrid-backup' ), 'notice updated is-dismissible' );
 		}
+
+		return $success;
 	}
 }

@@ -500,16 +500,24 @@ class Boldgrid_Backup_Admin_Core {
 	public $scheduler;
 
 	/**
+	 * The public download class object.
+	 *
+	 * @since  1.7.0
+	 * @access public
+	 * @var    Boldgrid_Backup_Download
+	 */
+	public $download;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 1.0
 	 *
-	 * @global $wp_filesystem.
+	 * @global $wp_filesystem
 	 */
 	public function __construct() {
 		WP_Filesystem();
 		global $wp_filesystem;
-
 		global $pagenow;
 
 		$this->doing_cron    = ( defined( 'DOING_CRON' ) && DOING_CRON ) || isset( $_GET['doing_wp_cron'] ); // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
@@ -610,6 +618,8 @@ class Boldgrid_Backup_Admin_Core {
 		$this->cron_test = new Boldgrid_Backup_Admin_Cron_Test( $this );
 
 		$this->cron_log = new Boldgrid_Backup_Admin_Cron_Log( $this );
+
+		$this->download = new Boldgrid_Backup_Download( $this );
 
 		// Ensure there is a backup identifier.
 		$this->get_backup_identifier();
@@ -742,13 +752,14 @@ class Boldgrid_Backup_Admin_Core {
 	 *
 	 * @since 1.0
 	 *
-	 * @param string $command A command string to be executed.
-	 * @param array  $available_exec_functions An array of available execution functions.
-	 * @param bool   $success or failure of the operation, passed back to the caller.
-	 * @param int    $return_var If present, the return_var, passed back to the caller.
+	 * @param  string $command                  A command string to be executed.
+	 * @param  array  $available_exec_functions An array of available execution functions.
+	 * @param  bool   $success                  Success or failure of the operation, passed back.
+	 * @param  int    $return_var               If present, the return_var, passed back.
+	 * @param  string $filepath                 An optional file path to write the output.
 	 * @return string|bool Returns the command output or FALSE on error.
 	 */
-	public function execute_command( $command, $available_exec_functions = array(), &$success = false, &$return_var = 0 ) {
+	public function execute_command( $command, $available_exec_functions = array(), &$success = false, &$return_var = 0, $filepath = null ) {
 		// If no command was passed, then fail.
 		if ( empty( $command ) ) {
 			return false;
@@ -757,6 +768,11 @@ class Boldgrid_Backup_Admin_Core {
 		// If there are no supplied execution functions, then retrieve available ones.
 		if ( empty( $available_exec_functions ) ) {
 			$available_exec_functions = $this->get_execution_functions();
+		}
+
+		// If an output filepath is supplied, and the directory is writable, then write to file.
+		if ( $filepath && $this->wp_filesystem->is_writable( dirname( $filepath ) ) ) {
+			$command .= ' > ' . wp_normalize_path( $filepath );
 		}
 
 		// Disable stderr.
@@ -949,7 +965,7 @@ class Boldgrid_Backup_Admin_Core {
 		global $submenu;
 
 		$lang = array(
-			'backup_archive'  => __( 'Backup Archive', 'boldgrid-backup' ),
+			'backup_archive'  => __( 'Backup Archives', 'boldgrid-backup' ),
 			'boldgrid_backup' => __( 'BoldGrid Backup', 'boldgrid-backup' ),
 			'get_premium'     => __( 'Get Premium', 'boldgrid-bacukp' ),
 			'preflight_check' => __( 'Preflight Check', 'boldgrid-backup' ),
@@ -958,13 +974,7 @@ class Boldgrid_Backup_Admin_Core {
 		);
 
 		// The main slug all sub menu items are children of.
-		$main_slug = 'boldgrid-backup-settings';
-
-		// The callable function for the settings page.
-		$settings_page = array(
-			$this->settings,
-			'page_backup_settings',
-		);
+		$main_slug = 'boldgrid-backup';
 
 		// The capability required for these menu items to be displayed to the user.
 		$capability = 'administrator';
@@ -974,22 +984,11 @@ class Boldgrid_Backup_Admin_Core {
 			$lang['boldgrid_backup'],
 			$capability,
 			$main_slug,
-			$settings_page,
+			array(
+				$this,
+				'page_archives',
+			),
 			'none'
-		);
-
-		/*
-		 * Add "Settings", formally known as "Backup Settings".
-		 *
-		 * @link http://wordpress.stackexchange.com/questions/66498/add-menu-page-with-different-name-for-first-submenu-item
-		 */
-		add_submenu_page(
-			$main_slug,
-			$lang['boldgrid_backup'] . ' ' . $lang['settings'],
-			$lang['settings'],
-			$capability,
-			$main_slug,
-			$settings_page
 		);
 
 		// Add "Backup Archive", formally known as "BoldGrid Backup".
@@ -1002,6 +1001,23 @@ class Boldgrid_Backup_Admin_Core {
 			array(
 				$this,
 				'page_archives',
+			)
+		);
+
+		/*
+		 * Add "Settings", formally known as "Backup Settings".
+		 *
+		 * @link http://wordpress.stackexchange.com/questions/66498/add-menu-page-with-different-name-for-first-submenu-item
+		 */
+		add_submenu_page(
+			$main_slug,
+			$lang['boldgrid_backup'] . ' ' . $lang['settings'],
+			$lang['settings'],
+			$capability,
+			'boldgrid-backup-settings',
+			array(
+				$this->settings,
+				'page_backup_settings',
 			)
 		);
 
@@ -1271,10 +1287,11 @@ class Boldgrid_Backup_Admin_Core {
 
 		// If changed, then restore the WP Option for "home".
 		if ( $restored_wp_home !== $wp_home ) {
-			// Ensure there are no trailing slashes in siteurl.
-			$wp_home = untrailingslashit( $wp_home );
 
-			update_option( 'home', $wp_home );
+			// There may be a filter, so remove it.
+			remove_all_filters( 'pre_update_option_home' );
+
+			update_option( 'home', untrailingslashit( $wp_home ) );
 		}
 
 		// Return success.
@@ -1504,6 +1521,12 @@ class Boldgrid_Backup_Admin_Core {
 	public function archive_files( $save = false, $dryrun = false ) {
 		$this->pre_auto_update = 'pre_auto_update' === current_filter();
 
+		Boldgrid_Backup_Admin_In_Progress_Data::set_args(
+			array(
+				'status' => __( 'Initializing backup', 'boldgrid-backup' ),
+			)
+		);
+
 		/**
 		 * Actions to take before any archiving begins.
 		 *
@@ -1566,6 +1589,8 @@ class Boldgrid_Backup_Admin_Core {
 			'folder_include' => $this->folder_exclusion->from_settings( 'include' ),
 			'folder_exclude' => $this->folder_exclusion->from_settings( 'exclude' ),
 			'table_exclude'  => $this->db_omit->get_excluded_tables(),
+			'title'          => ! empty( $_POST['backup_title'] ) ? stripslashes( $_POST['backup_title'] ) : null, // phpcs:ignore WordPress.CSRF.NonceVerification,WordPress.Arrays.ArrayDeclarationSpacing.ArrayItemNoNewLine
+			'description'    => ! empty( $_POST['backup_description'] ) ? stripslashes( $_POST['backup_description'] ) : null, // phpcs:ignore WordPress.CSRF.NonceVerification,WordPress.Arrays.ArrayDeclarationSpacing.ArrayItemNoNewLine
 		);
 
 		// Determine how this backup was triggered.
@@ -1660,6 +1685,12 @@ class Boldgrid_Backup_Admin_Core {
 		 */
 		$info = apply_filters( 'boldgrid_backup_pre_archive_info', $info );
 
+		Boldgrid_Backup_Admin_In_Progress_Data::set_args(
+			array(
+				'total_files_todo' => count( $filelist ),
+			)
+		);
+
 		/*
 		 * Use the chosen compressor to build an archive.
 		 * If the is no available compressor, then return an error.
@@ -1699,6 +1730,9 @@ class Boldgrid_Backup_Admin_Core {
 				);
 				break;
 		}
+
+		Boldgrid_Backup_Admin_In_Progress_Data::set_arg( 'status', __( 'Wrapping things up...', 'boldgrid-backup' ) );
+		Boldgrid_Backup_Admin_In_Progress_Data::set_arg( 'percentage', 100 );
 
 		$info['total_size'] += $this->filelist->get_total_size( $filelist );
 
@@ -1761,8 +1795,16 @@ class Boldgrid_Backup_Admin_Core {
 		 */
 		do_action( 'boldgrid_backup_post_archive_files', $info );
 
-		// Send an email.
-		if ( $this->email->user_wants_notification( 'backup' ) && $this->doing_ajax ) {
+		/*
+		 * Send an email to the user, RIGHT NOW.
+		 *
+		 * Only send an email to the user now IF they are manually creating a backup. If this backup
+		 * was created during a scheduled backup, the user will get an email from the jobs queue.
+		 * Scheduled backups receive email notifications from the jobs queue because that email will
+		 * not only include the standard info about the backup (which we're sending now), it will
+		 * also include info about other jobs that were ran (such as uploading the backup remotely).
+		 */
+		if ( $this->email->user_wants_notification( 'backup' ) && ! $is_scheduled_backup ) {
 			$email_parts          = $this->email->post_archive_parts( $info );
 			$email_body           = $email_parts['body']['main'] . $email_parts['body']['signature'];
 			$info['mail_success'] = $this->email->send( $email_parts['subject'], $email_body );
@@ -1780,6 +1822,12 @@ class Boldgrid_Backup_Admin_Core {
 
 			update_option( 'boldgrid_backup_latest_backup', $info );
 		}
+
+		Boldgrid_Backup_Admin_In_Progress_Data::set_args(
+			array(
+				'status' => __( 'Backup complete!', 'boldgrid-backup' ),
+			)
+		);
 
 		// Return the array of archive information.
 		return $info;
@@ -2414,6 +2462,8 @@ class Boldgrid_Backup_Admin_Core {
 	 * a message should be displayed with the path to download using an alternate method.
 	 *
 	 * @since 1.0
+	 *
+	 * @see Boldgrid_Backup_File::send_file()
 	 */
 	public function download_archive_file_callback() {
 		// Verify nonce, or die.
@@ -2475,27 +2525,8 @@ class Boldgrid_Backup_Admin_Core {
 
 		$filesize = $archives[ $download_key ]['filesize'];
 
-		// Send header.
-		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
-		header( 'Content-Transfer-Encoding: binary' );
-		header( 'Content-Type: binary/octet-stream' );
-		header( 'Content-Length: ' . $filesize );
-
-		// Check and flush output buffer if needed.
-		if ( 0 !== ob_get_level() ) {
-			ob_end_flush();
-		}
-
-		// Close any PHP session, so another session can open during the download.
-		session_write_close();
-
-		// Send the file.  Not finding a replacement in $wp_filesystem.
-		// phpcs:disable
-		readfile( $filepath );
-		// phpcs:enable
-
-		// Exit.
-		wp_die();
+		// Send the file and die nicely.
+		Boldgrid_Backup_File::send_file( $filepath, $filesize );
 	}
 
 	/**
@@ -2734,8 +2765,16 @@ class Boldgrid_Backup_Admin_Core {
 		// Get backup settings.
 		$settings = $this->settings->get_settings();
 
-		// Get archive list.
 		$archives = $this->get_archive_list();
+
+		// Remove from the list of archives any that have been flagged as being protected.
+		foreach ( $archives as $key => $archive ) {
+			$this->archive->init( $archive['filepath'] );
+			if ( '1' === $this->archive->get_attribute( 'protect' ) ) {
+				unset( $archives[ $key ] );
+			}
+		}
+		$archives = array_values( $archives );
 
 		// Get the archives file count.
 		$archives_count = count( $archives );

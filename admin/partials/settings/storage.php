@@ -19,13 +19,9 @@ defined( 'WPINC' ) || die;
 
 ob_start();
 
+// Add the web server storage details.
 $storage_locations = array(
-	array(
-		'title'    => __( 'Web Server', 'boldgrid-backup' ),
-		'key'      => 'local',
-		'is_setup' => true,
-		'enabled'  => ! empty( $settings['remote']['local']['enabled'] ) && true === $settings['remote']['local']['enabled'],
-	),
+	$this->core->local->get_webserver_details(),
 );
 
 /**
@@ -45,6 +41,7 @@ $storage_locations = array(
  */
 $storage_locations = apply_filters( 'boldgrid_backup_register_storage_location', $storage_locations );
 
+$premium_url = $this->core->go_pro->get_premium_url( 'bgbkup-settings-storage' );
 $premium_box = $this->core->config->is_premium_done ? '' : sprintf(
 	'
 	<div class="bg-box-bottom premium">
@@ -56,7 +53,7 @@ $premium_box = $this->core->config->is_premium_done ? '' : sprintf(
 		</p>
 	</div>',
 	/* 1 */ __( 'Amazon S3', 'boldgrid-backup' ),
-	/* 2 */ $this->core->go_pro->get_premium_button(),
+	/* 2 */ $this->core->go_pro->get_premium_button( $premium_url ),
 	/* 3 */ __( 'Upgrade to premium for more Storage Locations!', 'boldgrid-backup' )
 );
 
@@ -79,9 +76,11 @@ $premium_box = $this->core->config->is_premium_done ? '' : sprintf(
 					),
 					array( 'a' => array( 'href' => array() ) )
 				),
-				esc_url( admin_url(
-					'admin.php?page=boldgrid-backup-tools&section=section_locations'
-				) )
+				esc_url(
+					admin_url(
+						'admin.php?page=boldgrid-backup-tools&section=section_locations'
+					)
+				)
 			);
 			?>
 		</p>

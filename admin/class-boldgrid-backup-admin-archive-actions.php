@@ -58,7 +58,18 @@ class Boldgrid_Backup_Admin_Archive_Actions {
 			'boldgrid-backup'
 		);
 
+		$link_error_text      = __( 'Could not generate link.', 'boldgrid-backup' );
+		$unknown_error_text   = __( 'Unknown error.', 'boldgrid-backup' );
+		$copy_text            = __( 'Copy Link', 'boldgrid-backup' );
+		$copied_text          = __( 'Copied!', 'boldgrid-backup' );
+		$expires_text         = __( 'This link expires in:', 'boldgrid-backup' );
+		$link_disclaimer_text = __(
+			'Please keep this link private, as the download file contains sensitive data.',
+			'boldgrid-backup'
+		);
+
 		$handle = 'boldgrid-backup-admin-archive-actions';
+
 		wp_register_script(
 			$handle,
 			plugin_dir_url( __FILE__ ) . 'js/' . $handle . '.js',
@@ -66,14 +77,32 @@ class Boldgrid_Backup_Admin_Archive_Actions {
 			BOLDGRID_BACKUP_VERSION,
 			false
 		);
+
 		$translation = array(
 			'accessType'         => $access_type,
 			'archiveNonce'       => $archive_nonce,
 			'deleteConfirmText'  => $delete_confirm_text,
 			'restoreConfirmText' => $restore_confirm_text,
+			'linkErrorText'      => $link_error_text,
+			'unknownErrorText'   => $unknown_error_text,
+			'copyText'           => $copy_text,
+			'copiedText'         => $copied_text,
+			'expiresText'        => $expires_text,
+			'linkDisclaimerText' => $link_disclaimer_text,
 		);
+
 		wp_localize_script( $handle, 'BoldGridBackupAdminArchiveActions', $translation );
 		wp_enqueue_script( $handle );
+
+		// Enqueue the external clipboard script.
+		wp_enqueue_script(
+			'clipboard',
+			plugin_dir_url( BOLDGRID_BACKUP_PATH . '/boldgrid-backup.php' ) .
+				'/build/clipboard.min.js',
+			array( 'jquery' ),
+			'2.0.1',
+			true
+		);
 	}
 
 	/**
@@ -189,5 +218,69 @@ class Boldgrid_Backup_Admin_Archive_Actions {
 		}
 
 		return $button;
+	}
+
+	/**
+	 * Return a button link to request to generate a public link to download an archive file.
+	 *
+	 * @since 1.7.0
+	 *
+	 * @param  string $filename Filename.
+	 * @return string
+	 */
+	public function get_download_link_button( $filename ) {
+		$link    = '';
+		$archive = $this->core->archive->get_by_name( $filename );
+
+		if ( ! empty( $archive ) ) {
+			$link = sprintf(
+				'<a
+					id="download-link-button"
+					class="button"
+					href="#"
+					data-filename="%1$s"
+					data-nonce="%2$s"
+					>
+					%3$s
+				</a>
+				<span class="spinner"></span>
+				',
+				/* 1 */ $archive['filename'],
+				/* 2 */ wp_create_nonce( 'boldgrid_backup_download_link' ),
+				/* 3 */ __( 'Get Download Link', 'boldgrid-backup' )
+			);
+		}
+
+		return $link;
+	}
+
+	/**
+	 * Callback function for generating a public link to download an archive file.
+	 *
+	 * Used on the backup archive details page.  The link is only valid for a limited time, which
+	 * is configurable in a configuration file.
+	 *
+	 * @since 1.7.0
+	 *
+	 * @see Boldgrid_Backup_Admin_Archive::generate_download_link()
+	 *
+	 * @uses $_POST['archive_filename'] Backup archive filename.
+	 *
+	 * @return string
+	 */
+	public function wp_ajax_generate_download_link() {
+		$archive_filename = ! empty( $_POST['archive_filename'] ) ?
+			sanitize_file_name( $_POST['archive_filename'] ) : null;
+
+		if ( check_admin_referer( 'boldgrid_backup_download_link', 'archive_auth' ) &&
+			current_user_can( 'update_plugins' ) && $archive_filename ) {
+				wp_send_json_success(
+					$this->core->archive->generate_download_link(
+						$archive_filename
+					)
+				);
+		} else {
+			wp_send_json_error();
+		}
 	}
 }

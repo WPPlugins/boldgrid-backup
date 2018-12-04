@@ -25,10 +25,8 @@ ob_start();
 		<span class='dashicons dashicons-editor-help' data-id='backup-dir'></span>
 	</div>
 	<div class="bg-box-bottom">
-
 		<p class="help" data-id="backup-dir">
 			<?php
-
 			/*
 			 * Print this text:
 			 *
@@ -37,28 +35,29 @@ ob_start();
 			 * your backup directory <a>here</a>.
 			 */
 			printf(
-				wp_kses(
-					// translators: 1: URL address.
-					esc_html__(
-						'For security purposes, please do not set this to a publicly available directory. Once you set this, it is not recommended that you change it again. You can find more help with setting your backup directory <a href="%s" target="_blank">here</a>.',
-						'boldgrid-backup'
-					),
-					array(
-						'a' => array(
-							'href'   => array(),
-							'target' => array(),
-						),
-					)
+				// translators: 1: URL address link.
+				esc_html__(
+					'For security purposes, please do not set this to a publicly available directory. Once you set this, it is not recommended that you change it again. You can find more help with setting your backup directory %1$s.',
+					'boldgrid-backup'
 				),
-				esc_url( $this->core->configs['urls']['setting_directory'] )
+				sprintf(
+					'<a target="_blank" href="' .
+						esc_url( $this->core->configs['urls']['setting_directory'] ) .
+						'">%1$s</a>',
+					esc_html__( 'here', 'boldgrid-backup' )
+				)
 			);
 			?>
 		</p>
-
 		<table class='backup-directory form-table'>
 			<tr>
-				<th><?php esc_html_e( 'Directory to store backup archives', 'boldgrid-backup' ); ?>:</th>
-				<td><input id='backup-directory-path' type='text' size='40' name='backup_directory' value='<?php echo esc_attr( $settings['backup_directory'] ); ?>'></td>
+				<th><label for="backup_directory">
+					<?php esc_html_e( 'Directory to store backup archives', 'boldgrid-backup' ); ?>:
+				</label></th>
+				<td>
+					<input id='backup-directory-path' type='text' size='40' name='backup_directory'
+						value='<?php echo esc_attr( $settings['backup_directory'] ); ?>'>
+				</td>
 			</tr>
 			<tr id="move-backups" class="hidden">
 				<th><?php esc_html_e( 'If you change this directory, current backups will not show in the list. Would you like us to move the backups to the new directory?', 'boldgrid-backup' ); ?></th>

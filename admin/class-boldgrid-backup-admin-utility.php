@@ -497,6 +497,22 @@ class Boldgrid_Backup_Admin_Utility {
 	}
 
 	/**
+	 * Determine whether or not the given $page is the current.
+	 *
+	 * @since 1.7.0
+	 *
+	 * @global string $pagenow
+	 *
+	 * @param  string  $page The page to check for in $_GET.
+	 * @return boolean
+	 */
+	public static function is_admin_page( $page ) {
+		global $pagenow;
+
+		return 'admin.php' === $pagenow && ! empty( $_GET['page'] ) && $page === $_GET['page']; // phpcs:ignore WordPress.CSRF.NonceVerification
+	}
+
+	/**
 	 * Check if a file is a ZIP archive file.
 	 *
 	 * @since 1.2.2
@@ -707,6 +723,9 @@ class Boldgrid_Backup_Admin_Utility {
 		// Ensure there are no trailing slashes in siteurl.
 		$old_siteurl = untrailingslashit( $old_siteurl );
 		$new_siteurl = untrailingslashit( $new_siteurl );
+
+		// There may be a filter, so remove it.
+		remove_all_filters( 'pre_update_option_siteurl' );
 
 		// Update the WP otion "siteurl".
 		update_option( 'siteurl', $new_siteurl );

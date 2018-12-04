@@ -41,10 +41,28 @@ BOLDGRID.LIBRARY.Ui = function( $ ) {
 		var width = document.body.clientWidth,
 			$leftNav = $( '.bg-left-nav' );
 
-		if( width >= 782 ) {
-			$leftNav.sticky( { topSpacing : 33 } );
+		if ( 782 <= width ) {
+			$leftNav.sticky( { topSpacing: 33 } );
 		} else {
 			$leftNav.unstick();
+		}
+	};
+
+	/**
+	 * @summary Take action when a form is submitted.
+	 *
+	 * @since 1.7.0
+	 */
+	self.onFormSubmit = function() {
+		var $form = $( this ),
+			activeSection,
+			sectionInput = $( '<input type="hidden" name="section" />' );
+
+		// If the form does not already have a section, add it.
+		if( ! $form.find( '[name="section"]' ).length ) {
+			activeSection = $( '.bg-left-nav .active' ).attr( 'data-section-id' );
+			sectionInput.val( activeSection );
+			$form.append( sectionInput );
 		}
 	};
 
@@ -62,7 +80,9 @@ BOLDGRID.LIBRARY.Ui = function( $ ) {
 		self.setSticky();
 
 		$( window ).resize( self.setSticky );
-	});
+		
+		$( 'form' ).on( 'submit', self.onFormSubmit );
+	} );
 };
 
-new BOLDGRID.LIBRARY.Ui( jQuery );
+BOLDGRID.LIBRARY.Ui( jQuery );

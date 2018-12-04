@@ -223,6 +223,10 @@ class Boldgrid_Backup_Admin_Auto_Rollback {
 		wp_localize_script( $handle, 'localizeScriptData', $localize_script_data );
 
 		wp_enqueue_script( $handle );
+
+		// Scripts required for showing backup in progress bar.
+		wp_enqueue_script( 'heartbeat' );
+		wp_enqueue_script( 'jquery-ui-progressbar' );
 	}
 
 	/**
@@ -273,13 +277,28 @@ class Boldgrid_Backup_Admin_Auto_Rollback {
 	 * @since 1.6.0
 	 */
 	public function enqueue_home_scripts() {
-		wp_enqueue_script(
-			'boldgrid-backup-admin-home',
+		$handle = 'boldgrid-backup-admin-home';
+
+		wp_register_script(
+			$handle,
 			plugin_dir_url( __FILE__ ) . 'js/boldgrid-backup-admin-home.js',
 			array( 'jquery' ),
 			BOLDGRID_BACKUP_VERSION,
 			false
 		);
+
+		$translation = array(
+			'savedTo'      => __( 'File saved to: ', 'boldgrid-backup' ),
+			'viewDetails'  => __( 'View details', 'boldgrid-backup' ),
+			'invalidUrl'   => __( 'You must enter valid a URL address.', 'boldgrid-backup' ),
+			'notZip'       => __( 'The URL address is not a ZIP file.', 'boldgrid-backup' ),
+			'unknownError' => __( 'Unknown error.', 'boldgrid-backup' ),
+			'ajaxError'    => __( 'Could not reach the URL address. HTTP error: ', 'boldgrid-backup' ),
+			'urlRegex'     => $this->core->configs['url_regex'],
+		);
+
+		wp_localize_script( $handle, 'BoldGridBackupAdminHome', $translation );
+		wp_enqueue_script( $handle );
 	}
 
 	/**
@@ -339,7 +358,7 @@ class Boldgrid_Backup_Admin_Auto_Rollback {
 	 * @since 1.6.0
 	 */
 	public function enqueue_update_selectors() {
-		if ( $this->on_update_page ) {
+		if ( $this->on_update_page || $this->core->utility->is_admin_page( 'boldgrid-backup' ) ) {
 			$handle = 'boldgrid-backup-admin-update-selectors';
 
 			wp_register_script(
@@ -757,9 +776,10 @@ class Boldgrid_Backup_Admin_Auto_Rollback {
 			return;
 		}
 
-		// If there is a pending rollback, then abort.
+		// If there is a pending rollback (backup within the last hour), then abort.
 		if ( ! empty( $pending_rollback['lastmodunix'] ) ) {
 			$this->notice_activated_show();
+
 			return;
 		}
 
@@ -1027,7 +1047,7 @@ class Boldgrid_Backup_Admin_Auto_Rollback {
 	 * @since 1.6.0
 	 */
 	public function wp_ajax_get_protect_notice() {
-		if ( ! current_user_can( 'update_plugins' ) ) {
+		if ( ! current_user_can( 'update_plugins' ) || ! $this->core->test->run_functionality_tests() ) {
 			wp_send_json_error();
 		}
 
@@ -1044,5 +1064,27 @@ class Boldgrid_Backup_Admin_Auto_Rollback {
 		}
 
 		wp_send_json_success( $notice );
+	}
+
+	/**
+	 * Validate the rollback option when retrieved.
+	 *
+	 * @since 1.7.0
+	 *
+	 * @param  array|false WordPress option value for "boldgrid_backup_pending_rollback".
+	 * @param  string      Option name.
+	 * @return array|false
+	 */
+	public function validate_rollback_option( $value, $option ) {
+		$is_coutdown_active = ! empty( $value['deadline'] );
+		$is_recent_backup   = ! empty( $value['lastmodunix'] ) &&
+			strtotime( '-1 HOUR' ) <= $value['lastmodunix'];
+
+		if ( ! $is_recent_backup && ! $is_coutdown_active ) {
+			delete_site_option( $option );
+			$value = false;
+		}
+
+		return $value;
 	}
 }

@@ -508,16 +508,35 @@ class Boldgrid_Backup_Admin_Ftp {
 					continue;
 				}
 
-				// Get the timestamp.
-				$month = $exploded_item[ $count - 4 ];
-				$day   = $exploded_item[ $count - 3 ];
-				$time  = $exploded_item[ $count - 2 ];
-				$time  = strtotime( $month . ' ' . $day . ' ' . $time );
+				/*
+				 * Determine the format of our raw contents.
+				 *
+				 * There are for sure more than 2 formats (see notes at https://pastebin.com/eL5XpeYP),
+				 * but for now we're currently testing for:
+				 * # Windows 10-24-2018 11:12AM                       302501              boldgrid-backup-localhost_wordpress-90d7727c-20181024-175039.zip
+				 * # Linux   -rw-r--r-- 1       boldgrid4s boldgrid4s 997834 Oct 24 10:36 boldgrid-backup-domain.com-b2cf0453-20181024-143320.zip
+				 *
+				 * Flag as a windows ftp server if first item is a date in xx-xx-xxxx format.
+				 */
+				$is_windows = 1 === preg_match( '/(\d{2})-(\d{2})-(\d{4})/', $exploded_item[0] );
+
+				if ( $is_windows ) {
+					$time = strtotime( $exploded_item[0] . ' ' . $exploded_item[1] );
+					$size = $exploded_item[2];
+				} else {
+					// Get the timestamp.
+					$month = $exploded_item[ $count - 4 ];
+					$day   = $exploded_item[ $count - 3 ];
+					$time  = $exploded_item[ $count - 2 ];
+					$time  = strtotime( $month . ' ' . $day . ' ' . $time );
+
+					$size = $exploded_item[ $count - 5 ];
+				}
 
 				$backups[] = array(
 					'time'     => $time,
 					'filename' => $filename,
-					'size'     => $exploded_item[ $count - 5 ],
+					'size'     => $size,
 				);
 			}
 		}
@@ -534,6 +553,9 @@ class Boldgrid_Backup_Admin_Ftp {
 
 	/**
 	 * Get the remote contents / listing.
+	 *
+	 * This method allows for both ftp / sftp AND rawlist / nlist functions. The return data can
+	 * vary based on server. Example return data available here: https://pastebin.com/eL5XpeYP
 	 *
 	 * @since 1.6.0
 	 *
@@ -553,19 +575,36 @@ class Boldgrid_Backup_Admin_Ftp {
 		switch ( $this->type ) {
 			case 'ftp':
 				if ( $raw ) {
-					return ftp_rawlist( $this->connection, $dir );
+					$contents = ftp_rawlist( $this->connection, $dir );
 				} else {
-					return ftp_nlist( $this->connection, $dir );
+					$contents = ftp_nlist( $this->connection, $dir );
 				}
 				break;
 			case 'sftp':
 				if ( $raw ) {
-					return $this->connection->rawlist( $dir );
+					$contents = $this->connection->rawlist( $dir );
 				} else {
-					return $this->connection->nlist( $dir );
+					$contents = $this->connection->nlist( $dir );
 				}
 				break;
 		}
+
+		/*
+		 * Some ftp servers respond with slightly different formats. In some scenarious on a Windows
+		 * FTP server, the folders will be prepended with a "./" (See comment in this method's
+		 * docblock). Before returning the data, remove "./" from the beginning of all items.
+		 */
+		$fix_windows = function( $item ) {
+			if ( './' === substr( $item, 0, 2 ) ) {
+				$item = substr( $item, 2 );
+			}
+			return $item;
+		};
+		if ( 'ftp' === $this->type && is_array( $contents ) ) {
+			$contents = array_map( $fix_windows, $contents );
+		}
+
+		return $contents;
 	}
 
 	/**
@@ -787,6 +826,26 @@ class Boldgrid_Backup_Admin_Ftp {
 		// If we tried to login and it failed, disconnect.
 		if ( ! $this->logged_in ) {
 			$this->disconnect();
+		} else {
+			$this->maybe_passive();
+		}
+	}
+
+	/**
+	 * Turn on passive mode, only if needed.
+	 *
+	 * Turning on passive mode can only be done after a successful login. This method assumes you've
+	 * already logged in.
+	 *
+	 * @since 1.7.0
+	 */
+	public function maybe_passive() {
+		if ( 'ftp' === $this->type ) {
+			$contents = $this->get_contents();
+
+			if ( ! is_array( $contents ) ) {
+				ftp_pasv( $this->connection, true );
+			}
 		}
 	}
 
@@ -842,6 +901,8 @@ class Boldgrid_Backup_Admin_Ftp {
 	public function upload( $filepath ) {
 		$remote_file = $this->remote_dir . '/' . basename( $filepath );
 
+		$timestamp = filemtime( $filepath );
+
 		$this->connect();
 		$this->log_in();
 		if ( ! $this->logged_in ) {
@@ -857,9 +918,21 @@ class Boldgrid_Backup_Admin_Ftp {
 		switch ( $this->type ) {
 			case 'ftp':
 				$uploaded = ftp_put( $this->connection, $remote_file, $filepath, FTP_BINARY );
+
+				/*
+				 * Ensure the timestamp is unchanged.
+				 *
+				 * Not 100% accurate however. In testing, when setting a remote file's timestamp to
+				 * 11am UTC, that remote server convereted the UTC time to local time.
+				 */
+				$cmd = 'MFMT ' . date( 'YmdHis', $timestamp ) . ' ' . $remote_file;
+				ftp_raw( $this->connection, $cmd );
 				break;
 			case 'sftp':
 				$uploaded = $this->connection->put( $remote_file, $filepath, 1 );
+
+				// Adjust timestamp.
+				$this->connection->touch( $remote_file, $timestamp );
 				break;
 		}
 

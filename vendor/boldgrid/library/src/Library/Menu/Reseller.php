@@ -59,7 +59,7 @@ class Reseller {
 			esc_url( $data['reseller_website_url'] ) : 'https://www.boldgrid.com/';
 
 		$data['reseller_title'] = ! empty( $data['reseller_title'] ) ?
-			esc_html__( $data['reseller_title'] ) : esc_html__( 'BoldGrid.com' );
+			esc_html( $data['reseller_title'] ) : esc_html( 'BoldGrid.com' );
 
 		$data['reseller_support_url'] = ! empty( $data['reseller_support_url'] ) ?
 			esc_url( $data['reseller_support_url'] ) : 'https://www.boldgrid.com/documentation';
@@ -119,23 +119,23 @@ class Reseller {
 				array(
 					'id' => 'reseller-support-center',
 					'parent' => 'reseller-adminbar-icon',
-					'title' => esc_html__( 'Support Center' ),
+					'title' => esc_html__( 'Support Center', 'boldgrid-connect' ),
 					'href' => $data['reseller_support_url'],
 					'meta' => array(
 						'class' => 'reseller-dropdown',
 						'target' => '_blank',
-						'title' => __( 'Support Center' ),
+						'title' => __( 'Support Center', 'boldgrid-connect' ),
 					),
 				),
 				array(
 					'id' => 'reseller-amp-login',
 					'parent' => 'reseller-adminbar-icon',
-					'title' => esc_html__( 'AMP Login' ),
+					'title' => esc_html__( 'AMP Login', 'boldgrid-connect' ),
 					'href' => $data['reseller_amp_url'],
 					'meta' => array(
 						'class' => 'reseller-dropdown',
 						'target' => '_blank',
-						'title' => __( 'Account Management' ),
+						'title' => __( 'Account Management', 'boldgrid-connect' ),
 					),
 				),
 			),

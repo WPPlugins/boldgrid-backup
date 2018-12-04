@@ -11,6 +11,47 @@ composer require boldgrid/library
 
 ## Changelog ##
 
+### 2.7.4 ###
+
+* Bug fix: JIRA BGCONN-35   Prevent Connect Key notice on block editor pages.
+
+### 2.7.3 ###
+
+Release date: Nov 27th, 2018
+
+* Feature: Adding Crio's enzo to the admin icons font.
+
+### 2.7.2 ###
+
+Release date: Nov 26th, 2018
+
+* Update:                   Updated production build process to use composer post-autoload-dump hook.
+
+### 2.7.1 ###
+
+Release date: Nov 20th, 2018
+
+* Bug fix: JIRA BGCONN-29   Fixed API key entry form; removing inputs and displaying success message.
+* Update:  JIRA BGCONN-32   Removed auto-update section from settings.  It is still used by the Backup plugin.
+* Update:  JIRA BGBKUP-285  Save settings and reload to the current section.
+
+### 2.7.0 ###
+
+Release date: Oct 30th, 2018
+
+* Feature: JIRA BGCONN-16   Added BoldGrid Connect settings for individual plugin and theme auto-updates.
+* Feature:                  JS framework for Postbox settings.
+* Bug fix: JIRA BGCONN-19   Fixed display when the library is used in a theme.
+* Bug fix: JIRA BGBKUP-270  Dismissible notices are not staying dismissed.
+
+### 2.6.1 ###
+* Update:                   Theme check fixes.
+
+### 2.6.0 ###
+* Feature: JIRA BGTHEME-576 Add filter to check for is premium.
+* Feature: JIRA BGCONN-23   Added mini Connect Key entry form.
+* Update:                   Update success message after successful key entry.
+
 ### 2.4.2 ###
 * Bug fix: Show timeout message when saving key times out.
 * Bug fix: Misc bug fuxes.
@@ -92,3 +133,21 @@ composer require boldgrid/library
 ### 1.1.0 ###
 *                           Added action for when theme release channel changed.
 *                           Added Reseller class.
+
+## Development ##
+
+### Installing Dependencies
+Before you can use the development version of this plugin you must install the dependencies.
+
+```
+composer install -o --prefer-source
+yarn install
+gulp
+```
+
+### Auto Updates
+To test / trigger auto updates, you can run the following:
+
+```
+wp option delete auto_updater.lock & wp transient delete --all && wp cron event run wp_version_check
+```

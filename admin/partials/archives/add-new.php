@@ -19,13 +19,13 @@ defined( 'WPINC' ) || die;
 
 $max_file_size = Boldgrid_Backup_Admin_Utility::get_upload_limit();
 
-$size_limit = __( 'File size limit', 'boldgrid-backup' ) . ': ' .
+$size_limit = __( 'File upload size limit', 'boldgrid-backup' ) . ': ' .
 	Boldgrid_Backup_Admin_Utility::bytes_to_human(
 		Boldgrid_Backup_Admin_Utility::get_upload_limit()
 	);
 
 $size_info = __(
-	'To change the limit, you may be able to modify your server\'s php.ini or .htaccess file.  Please ask your web hosting provider if you need assistance.',
+	'Files uploaded from your computer are limited to a maximum size.  To change the limit, you may be able to modify your server\'s php.ini or .htaccess file.  Please ask your web hosting provider if you need assistance.  Uploads from URL addresses do not have a size limit.',
 	'boldgrid-backup'
 );
 
@@ -73,7 +73,17 @@ printf(
 ?>
 	</p>
 
+	<div id="url-import-section" class="wp-upload-form">
+		<p><?php esc_html_e( 'From a URL address:', 'boldgrid-backup' ); ?></p>
+		<input type="text" name="url"
+			placeholder="<?php esc_attr_e( 'Download URL address', 'boldgrid-backup' ); ?>" size="30" />
+		<input class="button" type="submit" value="<?php esc_attr_e( 'Upload', 'boldgrid-backup' ); ?>" />
+		<span class='spinner'></span>
+		<div id="url-import-notice" class="notice notice-success inline"></div>
+	</div>
+
 	<div id="upload-archive-section" class="wp-upload-form">
+		<p><?php esc_html_e( 'From a file on your computer:', 'boldgrid-backup' ); ?></p>
 		<form id="upload-archive-form" method="POST" enctype="multipart/form-data">
 			<input type="hidden" name="MAX_FILE_SIZE" value="<?php echo esc_attr( $max_file_size ); ?>" />
 			<input type="hidden" name="uploading" value="1" />
@@ -93,7 +103,7 @@ printf(
 	</div>
 
 	<p class="install-help">
-		<?php esc_html_e( 'Have a large site or want to FTP?', 'boldgrid-backup' ); ?>
+		<?php esc_html_e( 'Have a large file to upload or want to use FTP?', 'boldgrid-backup' ); ?>
 		<span class="dashicons dashicons-editor-help" data-id="backup-id"></span>
 	</p>
 

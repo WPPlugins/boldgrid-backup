@@ -157,13 +157,23 @@ class Boldgrid_Backup_Admin_Settings {
 			}
 
 			// Other settings.
-			$settings['auto_backup']   = (
+			$settings['auto_backup'] = (
 				! isset( $settings['auto_backup'] ) || ! empty( $settings['auto_backup'] ) ? 1 : 0
 			);
+
 			$settings['auto_rollback'] = (
 				! isset( $settings['auto_rollback'] ) || ! empty( $settings['auto_rollback'] ) ?
 				1 : 0
 			);
+
+			// Get retention count setting.  Limit 1-99, default is from config.
+			$settings['retention_count'] = ( isset( $settings['retention_count'] ) &&
+				99 >= $settings['retention_count'] ) ?
+				$settings['retention_count'] : $this->core->config->get_default_retention();
+
+			if ( $settings['retention_count'] > 99 ) {
+				$settings['retention_count'] = 99;
+			}
 		} else {
 			// Define defaults.
 			// Days of the week.
@@ -181,23 +191,13 @@ class Boldgrid_Backup_Admin_Settings {
 			$settings['schedule']['tod_a'] = 'AM';
 
 			// Other settings.
-			$settings['retention_count']          = 5;
+			$settings['retention_count']          = $this->core->config->get_default_retention();
 			$settings['notification_email']       = $this->core->config->get_admin_email();
 			$settings['notifications']['backup']  = 1;
 			$settings['notifications']['restore'] = 1;
 			$settings['auto_backup']              = 1;
 			$settings['auto_rollback']            = 1;
 		}
-
-		$boldgrid_settings = get_site_option( 'boldgrid_settings' );
-
-		$settings['plugin_autoupdate'] = (
-			! empty( $boldgrid_settings['plugin_autoupdate'] ) ? 1 : 0
-		);
-
-		$settings['theme_autoupdate'] = (
-			! empty( $boldgrid_settings['theme_autoupdate'] ) ? 1 : 0
-		);
 
 		if ( empty( $settings['remote'] ) ) {
 			$settings['remote'] = array();
@@ -268,14 +268,13 @@ class Boldgrid_Backup_Admin_Settings {
 	private function update_settings() {
 		$update_errors = array();
 
-		// Verify nonce.
-		check_admin_referer( 'boldgrid-backup-settings', 'settings_auth' );
-
-		// Get the retention count.
-		if ( isset( $_POST['retention_count'] ) ) {
-			$retention_count = intval( $_POST['retention_count'] );
-		} else {
-			$retention_count = $this->core->config->get_default_retention();
+		// Check security nonce and referer.
+		if ( ! check_admin_referer( 'boldgrid-backup-settings', 'settings_auth' ) ) {
+			wp_send_json_error(
+				array(
+					'error' => __( 'Security violation! Please try again.', 'boldgrid-backup' ),
+				)
+			);
 		}
 
 		// Check for settings update.
@@ -384,10 +383,6 @@ class Boldgrid_Backup_Admin_Settings {
 			}
 
 			// Validate input for other settings.
-			$settings['retention_count'] = (
-				isset( $_POST['retention_count'] ) ? (int) $_POST['retention_count'] : 5
-			);
-
 			$settings['notifications']['backup'] = (
 				( isset( $_POST['notify_backup'] ) && '1' === $_POST['notify_backup'] ) ? 1 : 0
 			);
@@ -408,88 +403,6 @@ class Boldgrid_Backup_Admin_Settings {
 			if ( isset( $settings['notification_email'] ) &&
 			sanitize_email( $_POST['notification_email'] ) !== $settings['notification_email'] ) {
 				$settings['notification_email'] = sanitize_email( $_POST['notification_email'] );
-			}
-
-			$boldgrid_settings['plugin_autoupdate'] = (
-				( isset( $_POST['plugin_autoupdate'] ) && '1' === $_POST['plugin_autoupdate'] ) ?
-				1 : 0
-			);
-
-			$boldgrid_settings['theme_autoupdate'] = (
-				( isset( $_POST['theme_autoupdate'] ) && '1' === $_POST['theme_autoupdate'] ) ?
-				1 : 0
-			);
-
-			unset( $settings['plugin_autoupdate'], $settings['theme_autoupdate'] );
-
-			// Get the current backup directory path.
-			$backup_dir_changed        = false;
-			$original_backup_directory = ! empty( $settings['backup_directory'] ) ? $settings['backup_directory'] : false;
-
-			if ( ! empty( $_POST['backup_directory'] ) ) {
-				$post_backup_directory = trim( $_POST['backup_directory'] );
-				$post_backup_directory = untrailingslashit( $post_backup_directory );
-				$post_backup_directory = str_replace( '\\\\', '\\', $post_backup_directory );
-			}
-
-			/*
-			 * Create the backup directory.
-			 *
-			 * Allow the user to submit a blank backup directory if they want
-			 * to set the backup directory to the default.
-			 */
-			if ( empty( $_POST['backup_directory'] ) ) {
-				// The get method validates and creates the backup directory.
-				$backup_directory = $this->core->backup_dir->guess_and_set();
-
-				$backup_dir_changed = $original_backup_directory !== $backup_directory;
-			} elseif ( $post_backup_directory !== $original_backup_directory ) {
-				$backup_directory = $post_backup_directory;
-
-				/*
-				 * Create the backup directory.
-				 *
-				 * Even if the backup directory already exists, we still want to
-				 * run the create method so that the necessary .htaccess and other
-				 * files are created to protect the directory.
-				 */
-				$backup_directory = $this->core->backup_dir->create( $backup_directory );
-
-				// Make sure that the backup directory has proper permissions.
-				$valid = $this->core->backup_dir->is_valid( $backup_directory );
-				if ( ! $valid ) {
-					$backup_directory = false;
-				}
-
-				$backup_dir_changed = true;
-			}
-
-			if ( $backup_dir_changed ) {
-				if ( false === $backup_directory ) {
-					$update_error       = true;
-					$backup_dir_changed = false;
-					$update_errors      = array_merge( $update_errors, $this->core->backup_dir->errors );
-				} else {
-					$settings['backup_directory'] = $backup_directory;
-				}
-			}
-
-			// Move backups to the new directory.
-			if ( $backup_dir_changed && isset( $_POST['move-backups'] ) && 'on' === $_POST['move-backups'] ) {
-				$backups_moved = $this->move_backups( $original_backup_directory, $backup_directory );
-
-				if ( ! $backups_moved ) {
-					$update_error    = true;
-					$update_errors[] = sprintf(
-						// translators: 1: Original backup directory, 2: New backup directory.
-						__(
-							'Unable to move backups from %1$s to %2$s',
-							'boldgrid-backup'
-						),
-						$original_backup_directory,
-						$backup_directory
-					);
-				}
 			}
 
 			/*
@@ -603,11 +516,34 @@ class Boldgrid_Backup_Admin_Settings {
 			$settings['folder_exclusion_exclude'] = $this->core->folder_exclusion->from_post( 'exclude' );
 			$settings['folder_exclusion_type']    = $this->core->folder_exclusion->from_post( 'type' );
 
+			// Read BoldGrid settings form POST request, sanitize, and merge settings with saved.
+			$boldgrid_settings = array_merge(
+				get_option( 'boldgrid_settings' ),
+				\Boldgrid\Library\Library\Page\Connect::sanitizeSettings(
+					array(
+						'autoupdate'            => ! empty( $_POST['autoupdate'] ) ?
+							(array) $_POST['autoupdate'] : array(),
+						'release_channel'       => ! empty( $_POST['plugin_release_channel'] ) ?
+							sanitize_key( $_POST['plugin_release_channel'] ) : 'stable',
+						'theme_release_channel' => ! empty( $_POST['theme_release_channel'] ) ?
+							sanitize_key( $_POST['theme_release_channel'] ) : 'stable',
+					)
+				)
+			);
+
+			// Cleanup old settings.
+			unset(
+				$settings['plugin_autoupdate'],
+				$settings['theme_autoupdate'],
+				$boldgrid_settings['plugin_autoupdate'],
+				$boldgrid_settings['theme_autoupdate']
+			);
+
 			// If no errors, then save the settings.
 			if ( ! $update_error ) {
 				$settings['updated'] = time();
 				update_site_option( 'boldgrid_backup_settings', $settings );
-				$this->update_boldgrid_settings( $boldgrid_settings );
+				update_option( 'boldgrid_settings', $boldgrid_settings );
 			}
 		}
 
@@ -659,11 +595,9 @@ class Boldgrid_Backup_Admin_Settings {
 	public function page_backup_settings() {
 		add_thickbox();
 		wp_enqueue_style( 'boldgrid-backup-admin-new-thickbox-style' );
-
 		wp_enqueue_style( 'bglib-ui-css' );
 		wp_enqueue_script( 'bglib-ui-js' );
 		wp_enqueue_script( 'bglib-sticky' );
-
 		wp_enqueue_script( 'bglib-license' );
 
 		if ( ! $this->is_saving_settings ) {
@@ -714,9 +648,7 @@ class Boldgrid_Backup_Admin_Settings {
 
 		// Check for settings update.
 		if ( $this->is_saving_settings ) {
-			// Verify nonce.
-			check_admin_referer( 'boldgrid-backup-settings', 'settings_auth' );
-
+			// The nonce is verified in the update_settings method.
 			$this->update_settings();
 		}
 
@@ -734,6 +666,40 @@ class Boldgrid_Backup_Admin_Settings {
 			array( 'jquery' ),
 			BOLDGRID_BACKUP_VERSION,
 			false
+		);
+
+		wp_enqueue_script(
+			'boldgrid-backup-admin-settings-autoupdate',
+			plugin_dir_url( __FILE__ ) . 'js/boldgrid-backup-admin-settings-autoupdate.js',
+			array( 'jquery' ),
+			BOLDGRID_BACKUP_VERSION,
+			false
+		);
+
+		// Enqueue JS for the toggles on the auto-updates section.
+		wp_enqueue_script(
+			'boldgrid-library-connect',
+			\Boldgrid\Library\Library\Configs::get( 'libraryUrl' ) . 'src/assets/js/connect.js',
+			array( 'jquery' ),
+			BOLDGRID_BACKUP_VERSION,
+			false
+		);
+
+		// Enqueue jquery-toggles JS.
+		wp_enqueue_script(
+			'jquery-toggles',
+			\Boldgrid\Library\Library\Configs::get( 'libraryUrl' ) . 'build/toggles.min.js',
+			array( 'jquery' ),
+			BOLDGRID_BACKUP_VERSION,
+			true
+		);
+
+		// Enqueue jquery-toggles CSS.
+		wp_enqueue_style(
+			'jquery-toggles-full',
+			\Boldgrid\Library\Library\Configs::get( 'libraryUrl' ) . 'build/toggles-full.css',
+			array(),
+			BOLDGRID_BACKUP_VERSION
 		);
 
 		$this->core->folder_exclusion->enqueue_scripts();
@@ -761,36 +727,6 @@ class Boldgrid_Backup_Admin_Settings {
 	 * @return bool True on success.
 	 */
 	public function save( $settings ) {
-
-		// For consistency, untrailingslashit the backup dir.
-		if ( isset( $settings['backup_directory'] ) ) {
-			$settings['backup_directory'] = untrailingslashit( $settings['backup_directory'] );
-		}
-
 		return update_site_option( 'boldgrid_backup_settings', $settings );
-	}
-
-	/**
-	 * Update BoldGrid general settings.
-	 *
-	 * @since 1.3.11
-	 *
-	 * @param array $settings Array of BoldGrid settings.
-	 * @return bool
-	 */
-	public function update_boldgrid_settings( array $settings ) {
-		$boldgrid_settings = get_site_option( 'boldgrid_settings' );
-
-		$boldgrid_settings['plugin_autoupdate'] = (
-			( isset( $settings['plugin_autoupdate'] ) && 1 === $settings['plugin_autoupdate'] ) ?
-			1 : 0
-		);
-
-		$boldgrid_settings['theme_autoupdate'] = (
-			( isset( $settings['theme_autoupdate'] ) && 1 === $settings['theme_autoupdate'] ) ?
-			1 : 0
-		);
-
-		return update_site_option( 'boldgrid_settings', $boldgrid_settings );
 	}
 }

@@ -11,7 +11,9 @@
 	display: none;
 }
 .settings_page_boldgrid-connect .connect-key-management {
+	margin: 0;
 	max-width: 590px;
+	padding: 0;
 }
 /** BoldGrid Connect Page End **/
 
@@ -129,4 +131,132 @@
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
-/** Admin Bar Icons **/
+/** Admin Bar Icons End **/
+
+/** div-table classes Start **/
+.div-table {
+	display: table;
+}
+
+.div-table-row {
+	display: table-row;
+}
+
+.div-table-heading {
+	background-color: #EEE;
+	display: table-header-group;
+	font-weight: bold;
+}
+
+.div-tableCell, .div-tableHead {
+	display: table-cell;
+	padding: 3px 10px;
+}
+
+.div-table-foot {
+	background-color: #EEE;
+	display: table-footer-group;
+	font-weight: bold;
+}
+
+.div-table-body {
+	display: table-row-group;
+}
+
+.div-table-contents {
+	display: contents;
+}
+/** div-table classes End **/
+
+.auto-update-settings .toggle {
+	width: 50px;
+}
+
+#settings-notice {
+	display: none;
+}
+
+/* Create an inline spinner. */
+.spinner.inline {
+	float: none;
+	visibility: visible;
+	vertical-align: bottom;
+	margin-left: 0px;
+}
+.spinner.inline.middle {
+	vertical-align: middle;
+}
+.spinner.hidden {
+	display: none;
+}
+
+div .dashicons {
+	vertical-align: bottom;
+}
+
+.dashicons-editor-help {
+	display: inline-block;
+	position: relative;
+	cursor: pointer;
+}
+
+.help[data-id] {
+	display: none;
+}
+
+.toggle .toggle-on {
+	background-color: #009CCD;
+}
+
+.bglib-collapsible-control:not(.bglib-collapsible-open) ~ .bglib-collapsible {
+	display: none;
+}
+
+.bglib-collapsible-control .dashicons {
+	transform: rotateZ(0deg);
+}
+
+.bglib-collapsible-open .dashicons {
+	transform: rotateZ(-180deg);
+}
+
+.bglib-collapsible-control .dashicons {
+	vertical-align: middle;
+}
+
+.bglib-collapsible-control {
+	cursor: pointer;
+}
+
+.auto-update-settings .div-table-contents::before {
+	content: "";
+	display: table-row;
+	height: 20px;
+}
+
+.bglib-collapsible-control .div-tableCell {
+	border-bottom: 1px solid #e2e4e7;
+	border-top: 1px solid #e2e4e7;
+}
+
+.bglib-collapsible-control h3 {
+	font-size: 13px;
+	font-weight: bold;
+	margin: 12px 0px;
+}
+
+.bglib-collapsible-control:hover {
+	background-color: #f2f2f2;
+}
+
+.bglib-collapsible-control span {
+	right: 0;
+}
+
+.bglib-collapsible-control .div-tableCell:last-of-type {
+	text-align: center;
+}
+
+.bglib-collapsible-control + .div-table-row > .div-tableCell:first-of-type {
+	padding-top: 10px;
+}

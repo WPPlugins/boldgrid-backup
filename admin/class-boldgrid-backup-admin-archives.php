@@ -103,11 +103,21 @@ class Boldgrid_Backup_Admin_Archives {
 
 			$title_attr = ! empty( $location['title_attr'] ) ? sprintf( 'title="%1$s"', esc_attr( $location['title_attr'] ) ) : '';
 
+			/*
+			 * As of 1.7.0, the user can flag an archive as protected (exluded from retention
+			 * process). Show a padlock next to those backups.
+			 */
+			$icon = '';
+			if ( 'on_web_server' === $location_type && '1' === $this->core->archive->get_attribute( 'protect' ) ) {
+				$icon = '<span class="dashicons dashicons-lock" title="' . esc_attr__( 'This backup will not be deleted automatically from your Web Server due to your retention settings.', 'boldgrid-backup' ) . '"></span>';
+			}
+
 			$locations[] = sprintf(
-				'<span %2$s %3$s>%1$s</span>',
+				'<span %2$s %3$s>%1$s%4$s</span>',
 				esc_html( $location['title'] ),
 				$data_attr,
-				$title_attr
+				$title_attr,
+				$icon
 			);
 		}
 
@@ -196,16 +206,21 @@ class Boldgrid_Backup_Admin_Archives {
 		);
 
 		foreach ( $this->core->archives_all->all as $archive ) {
-			$locations = $this->get_locations( $archive );
-
-			// dirlist -> lastmodunix -> mtime (last_modified in unix time).
 			$this->core->time->init( $archive['last_modified'], 'utc' );
+
+			// Get the title of the backup.
+			$filepath = $this->core->backup_dir->get_path_to( $archive['filename'] );
+			$this->core->archive->init( $filepath );
+			$title = $this->core->archive->get_attribute( 'title' );
+
+			$locations = $this->get_locations( $archive );
 
 			$table .= sprintf(
 				'
 				<tr>
 					<td>
 						%2$s
+						%7$s<br />
 						<p class="description">%6$s</p>
 					</td>
 					<td>
@@ -220,11 +235,12 @@ class Boldgrid_Backup_Admin_Archives {
 				</tr>
 				',
 				/* 1 */ $backup,
-				/* 2 */ $this->core->time->get_span(),
+				/* 2 */ empty( $title ) ? '' : '<strong>' . esc_html( $title ) . '</strong><br />',
 				/* 3 */ Boldgrid_Backup_Admin_Utility::bytes_to_human( $archive['size'] ),
 				/* 4 */ $archive['filename'],
 				/* 5 */ $view_details,
-				/* 6 */ $locations
+				/* 6 */ $locations,
+				/* 7 */ $this->core->time->get_span()
 			);
 		}
 		$table .= '</tbody>

@@ -6,7 +6,7 @@
  * @subpackage \Library\Library\Page
  *
  * @version 2.4.0
- * @author BoldGrid <wpb@boldgrid.com>
+ * @author BoldGrid <support@boldgrid.com>
  */
 
 namespace Boldgrid\Library\Library\Page;
@@ -98,7 +98,7 @@ class Connect {
 	}
 
 	/**
-	 * Enqueue Scripts needed for this page.
+	 * Enqueue scripts needed for this page.
 	 *
 	 * @since 2.4.0
 	 *
@@ -106,8 +106,39 @@ class Connect {
 	 */
 	public function addScripts() {
 		if ( $this->isConnectScreen( get_current_screen() ) ) {
-			wp_enqueue_script( 'boldgrid-library-connect',
-				Configs::get( 'libraryUrl' ) .  'src/assets/js/connect.js' );
+			// Enqueue boldgrid-library-connect js.
+			$handle = 'boldgrid-library-connect';
+
+			wp_register_script(
+				$handle,
+				Configs::get( 'libraryUrl' ) . 'src/assets/js/connect.js' ,
+				array( 'jquery' ),
+				date( 'Ymd' ),
+				false
+			);
+
+			$translation = array(
+				'settingsSaved' => __( 'Settings saved.', 'boldgrid-connect' ),
+				'unknownError'  => __( 'Unknown error.', 'boldgrid-connect' ),
+				'ajaxError'     => __( 'Could not reach the AJAX URL address. HTTP error: ', 'boldgrid-connect' ),
+			);
+
+			wp_localize_script( $handle, 'BoldGridLibraryConnect', $translation );
+
+			wp_enqueue_script( $handle );
+
+			// Enqueue jquery-toggles js.
+			wp_enqueue_script(
+				'jquery-toggles',
+				Configs::get( 'libraryUrl' ) . 'build/toggles.min.js',
+				array( 'jquery' ),
+				date( 'Ymd' ),
+				true
+			);
+
+			// Enqueue jquery-toggles css.
+			wp_enqueue_style( 'jquery-toggles-full',
+				Configs::get( 'libraryUrl' ) . 'build/toggles-full.css', array(), date( 'Ymd' ) );
 
 			/**
 			 * Add additional scripts to Connect page.
@@ -128,13 +159,134 @@ class Connect {
 	public function addPage() {
 		add_submenu_page(
 			'options-general.php',
-			__( 'BoldGrid Connect' ),
-			__( 'BoldGrid Connect' ),
+			__( 'BoldGrid Connect', 'boldgrid-connect' ),
+			__( 'BoldGrid Connect', 'boldgrid-connect' ),
 			'manage_options',
 			'boldgrid-connect.php',
 			function () {
 				include __DIR__ . '/../Views/Connect.php';
 			}
 		);
+	}
+
+	/**
+	 * AJAX callback for the Connect Settings page.
+	 *
+	 * @since 2.7.0
+	 *
+	 * @uses $_POST['autoupdate']             Optional auto-update settings for plugins and themes.
+	 * @uses $_POST['plugin_release_channel'] Plugin release channel.
+	 * @uses $_POST['theme_release_channel']  Theme release channel.
+	 *
+	 * @see self::sanitizeSettings()
+	 *
+	 * @hook wp_ajax_boldgrid_library_connect_settings_save
+	 */
+	public function saveSettings() {
+		// Check user permissions.
+		if ( ! current_user_can( 'update_plugins' ) ) {
+			wp_send_json_error( array(
+				'error' => __( 'User access violation!', 'boldgrid-connect' ),
+			) );
+		}
+
+		// Check security nonce and referer.
+		if ( ! check_admin_referer( 'boldgrid_library_connect_settings_save' ) ) {
+			wp_send_json_error( array(
+				'error' => __( 'Security violation! Please try again.', 'boldgrid-connect' ),
+			) );
+		}
+
+		// Read settings form POST request, sanitize, and merge settings with saved.
+		$boldgridSettings = array_merge(
+			get_option( 'boldgrid_settings' ),
+			self::sanitizeSettings(
+				array(
+					'autoupdate'            => ! empty( $_POST['autoupdate'] ) ?
+						(array) $_POST['autoupdate'] : array(),
+					'release_channel'       => ! empty( $_POST['plugin_release_channel'] ) ?
+						sanitize_key( $_POST['plugin_release_channel'] ) : 'stable',
+					'theme_release_channel' => ! empty( $_POST['theme_release_channel'] ) ?
+						sanitize_key( $_POST['theme_release_channel'] ) : 'stable',
+				)
+			)
+		);
+
+		// If new auto-update settings were passed, then remove deprecated settings.
+		if ( ! empty( $_POST['autoupdate'] ) ) {
+			unset( $boldgridSettings['plugin_autoupdate'], $boldgridSettings['theme_autoupdate'] );
+		}
+
+		update_option( 'boldgrid_settings', $boldgridSettings );
+
+		wp_send_json_success();
+	}
+
+	/**
+	 * Sanitize settings.
+	 *
+	 * @since 2.7.0
+	 *
+	 * @static
+	 *
+	 * @param  array $settings {
+	 *     Settings.
+	 *
+	 *     @type array  $autoupdate {
+	 *         Optional auto-update settings.  This array does not always get included.
+	 *
+	 *         @type array $plugins {
+	 *             Plugin auto-update settings.
+	 *
+	 *             @type string $slug Plugin auto-update setting (1=Enabled, 0=Disabled).
+	 *         }
+	 *         @type array $themes {
+	 *             Theme auto-update settings.
+	 *
+	 *             @type string $stylesheet Theme auto-update setting (1=Enabled, 0=Disabled).
+	 *         }
+	 *     }
+	 *     @type string $release_channel        Plugin release channel.
+	 *     @type string $theme_release_channel  Theme release channel.
+	 * }
+	 * @return array
+	 */
+	public static function sanitizeSettings( array $settings ) {
+		$result = array();
+
+		if ( ! empty( $settings['autoupdate'] ) && is_array( $settings['autoupdate'] ) ) {
+			foreach ( $settings['autoupdate'] as $category => $itemSetting ) {
+				$category = sanitize_key( $category );
+
+				foreach ( $itemSetting as $id => $val ) {
+					$id = sanitize_text_field( $id );
+
+					$result['autoupdate'][ $category ][ $id ] = (bool) $val;
+				}
+			}
+		}
+
+		// Validate release channel settings.
+		$channels = array(
+			'stable',
+			'edge',
+			'candidate',
+		);
+
+		if ( empty( $settings['release_channel'] ) ||
+			! in_array( $settings['release_channel'], $channels, true ) ) {
+				$result['release_channel'] = 'stable';
+		} else {
+			$result['release_channel'] = $settings['release_channel'];
+		}
+
+		if ( empty( $settings['theme_release_channel'] ) ||
+			! in_array( $settings['theme_release_channel'], $channels, true ) ) {
+				$result['theme_release_channel'] = 'stable';
+		} else {
+			$result['theme_release_channel'] = $settings['theme_release_channel'];
+		}
+
+		return $result;
 	}
 }

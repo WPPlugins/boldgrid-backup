@@ -16,7 +16,7 @@
  *          Plugin Name: BoldGrid Backup
  *          Plugin URI: https://www.boldgrid.com/boldgrid-backup/
  *          Description: BoldGrid Backup provides WordPress backup and restoration with update protection.
- *          Version: 1.6.6
+ *          Version: 1.7.0
  *          Author: BoldGrid
  *          Author URI: https://www.boldgrid.com/
  *          License: GPL-2.0+
@@ -84,42 +84,20 @@ function run_boldgrid_backup() {
  * @return bool
  */
 function load_boldgrid_backup() {
+	require_once BOLDGRID_BACKUP_PATH . '/admin/class-boldgrid-backup-admin-support.php';
+	$support = new Boldgrid_Backup_Admin_Support();
 
-	// Ensure we have our vendor/autoload.php file.
-	$exists_composer = file_exists( BOLDGRID_BACKUP_PATH . '/composer.json' );
-	$exists_autoload = file_exists( BOLDGRID_BACKUP_PATH . '/vendor/autoload.php' );
-	if ( $exists_composer && ! $exists_autoload ) {
-		add_action(
-			'admin_init', function() {
-				deactivate_plugins( 'boldgrid-backup/boldgrid-backup.php', true );
-
-				add_action(
-					'admin_notices', function() {
-						?>
-				<div class="notice notice-error is-dismissible"><p>
-						<?php
-						printf(
-							// translators: 1: HTML strong open tag, 2: HTML string close tag.
-							esc_html__(
-								'%1$sBoldGrid Backup%1$s has been deactivated because the vendor folder is missing. Please run %1$scomposer install%2$s, or contact your host for further assistance.',
-								'boldgrid-backup'
-							),
-							'<strong>',
-							'</strong>'
-						);
-						?>
-					</p></div>
-						<?php
-					}
-				);
-			}
-		);
-
+	if ( ! $support->has_composer_installed() ) {
+		$error = __( 'The vendor folder is missing. Please run "composer install", or contact your host for further assistance.', 'boldgrid-backup' );
+		$support->deactivate( $error );
 		return false;
 	}
 
-	register_activation_hook( __FILE__, 'activate_boldgrid_backup' );
-	register_deactivation_hook( __FILE__, 'deactivate_boldgrid_backup' );
+	if ( ! $support->has_been_built() ) {
+		$error = __( 'The "build" folder is missing. Please run "yarn install" and "gulp", or contact your host for further assistance.', 'boldgrid-backup' );
+		$support->deactivate( $error );
+		return false;
+	}
 
 	// Include the autoloader to set plugin options and create instance.
 	$loader = require plugin_dir_path( __FILE__ ) . 'vendor/autoload.php';
@@ -134,6 +112,9 @@ function load_boldgrid_backup() {
 			'licenseActivate' => false,
 		)
 	);
+
+	register_activation_hook( __FILE__, 'activate_boldgrid_backup' );
+	register_deactivation_hook( __FILE__, 'deactivate_boldgrid_backup' );
 
 	return true;
 }

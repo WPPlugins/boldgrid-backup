@@ -65,8 +65,15 @@ class Version {
 		}
 
 		// Get installed composer package data.
-		$vendor = wp_normalize_path( realpath( __DIR__ . '/../../../../' ) );
-		$file = $wp_filesystem->get_contents(  $vendor . '/composer/installed.json' );
+		$installedFile = wp_normalize_path( realpath( __DIR__ . '/../../../../' ) ) . '/composer/installed.json';
+
+		if ( 'direct' === get_filesystem_method() ) {
+			$file = $wp_filesystem->get_contents(  $installedFile );
+		} else {
+			$installedUrl = str_replace( ABSPATH, get_site_url() . '/', $installedFile );
+			$file = wp_remote_retrieve_body( wp_remote_get( $installedUrl ) );
+		}
+
 		$installed = json_decode( $file, true );
 
 		// Check for dep's installed version.

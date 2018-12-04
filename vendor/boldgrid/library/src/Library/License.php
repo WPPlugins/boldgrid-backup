@@ -70,19 +70,23 @@ class License {
 	 */
 	public function ajaxClear() {
 		$plugin = ! empty( $_POST['plugin'] ) ? sanitize_text_field( $_POST['plugin'] ) : null;
-		if( empty( $plugin ) ) {
-			wp_send_json_error( __( 'Unknown plugin.' ) );
+
+		if ( empty( $plugin ) ) {
+			wp_send_json_error( __( 'Unknown plugin.', 'boldgrid-connect' ) );
 		}
 
-		if( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( __( 'Access denied.', $plugin ) );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( __( 'Access denied.', 'boldgrid-connect' ) );
 		}
 
 		$success = $this->clearTransient();
-		if( ! $success ) {
+		if ( ! $success ) {
 			wp_send_json_error( array(
 				'string' => sprintf(
-					__( 'Failed to clear license data. Unable to delete site transient "%1$s".', $plugin ),
+					__(
+						'Failed to clear license data. Unable to delete site transient "%1$s".',
+						'boldgrid-connect'
+					),
 					$this->getKey()
 				),
 			));
@@ -113,7 +117,7 @@ class License {
 		);
 
 		$translations = array(
-			'unknownError' => __( 'Unknown error' ),
+			'unknownError' => __( 'Unknown error', 'boldgrid-connect' ),
 		);
 
 		wp_localize_script( 'bglib-license', 'bglibLicense', $translations );
@@ -140,7 +144,7 @@ class License {
 	 * @return mixed $license The response object or error string of call.
 	 */
 	private function setLicense() {
-		if ( ! get_option( 'boldgrid_api_key' ) ) {
+		if ( ! $this->getApiKey() ) {
 			$license = 'Missing Connect Key';
 		} else if ( ! ( $license = $this->getTransient() ) || ! $this->isVersionValid( $license ) ) {
 			delete_site_transient( $this->getKey() );
@@ -324,6 +328,17 @@ class License {
 	}
 
 	/**
+	 * Get our API Key.
+	 *
+	 * @since 2.6.0
+	 *
+	 * @hook Boldgrid\Library\License\getApiKey
+	 */
+	public function getApiKey() {
+		return get_option( 'boldgrid_api_key' );
+	}
+
+	/**
 	 * Get the data class property.
 	 *
 	 * @since  1.0.0
@@ -373,14 +388,15 @@ class License {
 	 *
 	 * @since 1.1.4
 	 *
-	 * @nohook
+	 * @hook Boldgrid\Library\License\isPremium
 	 *
 	 * @return bool
 	 */
 	public function isPremium( $product ) {
 		$isPremium = isset( $this->getData()->$product );
 
-		$this->licenseString = $isPremium ? __( 'Premium' ) : __( 'Free' );
+		$this->licenseString = $isPremium ?
+			__( 'Premium', 'boldgrid-connect' ) : __( 'Free', 'boldgrid-connect' );
 
 		return $isPremium;
 	}
