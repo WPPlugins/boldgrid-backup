@@ -16,7 +16,7 @@
  *          Plugin Name: BoldGrid Backup
  *          Plugin URI: https://www.boldgrid.com/boldgrid-backup/
  *          Description: BoldGrid Backup provides WordPress backup and restoration with update protection.
- *          Version: 1.7.1
+ *          Version: 1.7.2
  *          Author: BoldGrid
  *          Author URI: https://www.boldgrid.com/
  *          License: GPL-2.0+
@@ -38,6 +38,11 @@ if ( ! defined( 'BOLDGRID_BACKUP_VERSION' ) ) {
 // Define boldgrid-backup path.
 if ( ! defined( 'BOLDGRID_BACKUP_PATH' ) ) {
 	define( 'BOLDGRID_BACKUP_PATH', dirname( __FILE__ ) );
+}
+
+// Define boldgrid-backup key.
+if ( ! defined( 'BOLDGRID_BACKUP_KEY' ) ) {
+	define( 'BOLDGRID_BACKUP_KEY', 'boldgrid-backup' );
 }
 
 /**

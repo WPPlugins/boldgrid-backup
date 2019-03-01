@@ -11,7 +11,29 @@ composer require boldgrid/library
 
 ## Changelog ##
 
+### 2.7.7 ###
+
+Release date: Jan 15th, 2019
+
+* Update: Add method to get a plugin's download url from the api server.
+* Update: New system that asks user for bug fixes / new features, or requests plugin rating.
+* Update: Minor updates to the BoldGrid Connect Key prompt.
+
+### 2.7.6 ###
+
+Release date: Dec 5th, 2018
+
+* Update: Inverse logic fixes, is_plugin_active vs is_plugin_inactive.
+
+### 2.7.5 ###
+
+Release date: Dec 4th, 2018
+
+* Bug fix: BoldGrid logo not showing in front end admin bar.
+
 ### 2.7.4 ###
+
+Release date: Dec 4th, 2018
 
 * Bug fix: JIRA BGCONN-35   Prevent Connect Key notice on block editor pages.
 
