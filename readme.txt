@@ -4,7 +4,7 @@ Tags: boldgrid, backup, restore, migrate, migration
 Requires at least: 4.4
 Tested up to: 5.1
 Requires PHP: 5.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,11 @@ The following features are available, of which you can find additional info for 
 * Configure retention settings (only keep X number of backups).
 * Protect important backups by excluding them from retention settings.
 * Download and Upload backups using protected links, which makes transferring a website from one host to another an much easier process.
+
+== Getting Started & Support ==
+
+If you have any questions on getting started with BoldGrid Backup, please visit our [Getting Started Guide](https://www.boldgrid.com/support/boldgrid-backup/).
+We also suggest joining our [Team Orange User Group community](https://www.facebook.com/groups/BGTeamOrange) for free support, tips and tricks.
 
 == Screenshots ==
 
@@ -75,6 +80,12 @@ The following features are available, of which you can find additional info for 
 1. Activate the plugin through the Plugins menu in WordPress.
 
 == Changelog ==
+
+= 1.8.1 =
+
+Release date: Mar 15th, 2019
+
+* Bug fix: Ensure library's activity class is available before using it.
 
 = 1.8.0 =
 
