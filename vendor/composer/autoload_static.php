@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit21f4df3170f251ade4e08d925cc50562
+class ComposerStaticInit813a2de0326c9d8d40ce9568ef9fe8af
 {
     public static $files = array (
         'f15d016d70663d5e96ccd2b863511eb8' => __DIR__ . '/..' . '/cbschuld/browser.php/lib/Browser.php',
@@ -91,9 +91,9 @@ class ComposerStaticInit21f4df3170f251ade4e08d925cc50562
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit21f4df3170f251ade4e08d925cc50562::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit21f4df3170f251ade4e08d925cc50562::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit21f4df3170f251ade4e08d925cc50562::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit813a2de0326c9d8d40ce9568ef9fe8af::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit813a2de0326c9d8d40ce9568ef9fe8af::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit813a2de0326c9d8d40ce9568ef9fe8af::$classMap;
 
         }, null, ClassLoader::class);
     }
