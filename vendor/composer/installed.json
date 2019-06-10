@@ -1,20 +1,20 @@
 [
     {
         "name": "boldgrid/library",
-        "version": "2.7.7",
-        "version_normalized": "2.7.7.0",
+        "version": "2.8.2",
+        "version_normalized": "2.8.2.0",
         "source": {
             "type": "git",
             "url": "https://github.com/BoldGrid/library.git",
-            "reference": "e6b781f06c8b221c5139b05c980a8a84471fe7d7"
+            "reference": "716ca47ca2018e6013653546b385efa6ee952a6a"
         },
         "dist": {
             "type": "zip",
-            "url": "https://api.github.com/repos/BoldGrid/library/zipball/e6b781f06c8b221c5139b05c980a8a84471fe7d7",
-            "reference": "e6b781f06c8b221c5139b05c980a8a84471fe7d7",
+            "url": "https://api.github.com/repos/BoldGrid/library/zipball/716ca47ca2018e6013653546b385efa6ee952a6a",
+            "reference": "716ca47ca2018e6013653546b385efa6ee952a6a",
             "shasum": ""
         },
-        "time": "2019-01-15T17:43:46+00:00",
+        "time": "2019-06-07T15:42:03+00:00",
         "type": "library",
         "installation-source": "dist",
         "autoload": {
@@ -43,8 +43,9 @@
                 "role": "Developer"
             },
             {
-                "name": "Joe C",
+                "name": "Joe Cartonia",
                 "email": "joec@boldgrid.com",
+                "homepage": "https://twitter.com/joemotocss",
                 "role": "Developer"
             }
         ],
@@ -99,26 +100,27 @@
     },
     {
         "name": "ifsnop/mysqldump-php",
-        "version": "v2.6",
-        "version_normalized": "2.6.0.0",
+        "version": "v2.7",
+        "version_normalized": "2.7.0.0",
         "source": {
             "type": "git",
             "url": "https://github.com/ifsnop/mysqldump-php.git",
-            "reference": "d830857e93c3f309fd63768c0fe6d13d9240fc70"
+            "reference": "30f07f4f0b0fdfcd74e6e57de933248d47f2dd61"
         },
         "dist": {
             "type": "zip",
-            "url": "https://api.github.com/repos/ifsnop/mysqldump-php/zipball/d830857e93c3f309fd63768c0fe6d13d9240fc70",
-            "reference": "d830857e93c3f309fd63768c0fe6d13d9240fc70",
+            "url": "https://api.github.com/repos/ifsnop/mysqldump-php/zipball/30f07f4f0b0fdfcd74e6e57de933248d47f2dd61",
+            "reference": "30f07f4f0b0fdfcd74e6e57de933248d47f2dd61",
             "shasum": ""
         },
         "require": {
             "php": ">=5.3.0"
         },
         "require-dev": {
+            "phpunit/phpunit": "4.8.36",
             "squizlabs/php_codesniffer": "1.*"
         },
-        "time": "2018-12-27T00:33:19+00:00",
+        "time": "2019-02-18T23:38:33+00:00",
         "type": "library",
         "installation-source": "dist",
         "autoload": {
@@ -155,17 +157,17 @@
     },
     {
         "name": "phpseclib/phpseclib",
-        "version": "2.0.15",
-        "version_normalized": "2.0.15.0",
+        "version": "2.0.17",
+        "version_normalized": "2.0.17.0",
         "source": {
             "type": "git",
             "url": "https://github.com/phpseclib/phpseclib.git",
-            "reference": "11cf67cf78dc4acb18dc9149a57be4aee5036ce0"
+            "reference": "3ca5b88d582c69178c8d01fd9d02b94e15042bb8"
         },
         "dist": {
             "type": "zip",
-            "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/11cf67cf78dc4acb18dc9149a57be4aee5036ce0",
-            "reference": "11cf67cf78dc4acb18dc9149a57be4aee5036ce0",
+            "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/3ca5b88d582c69178c8d01fd9d02b94e15042bb8",
+            "reference": "3ca5b88d582c69178c8d01fd9d02b94e15042bb8",
             "shasum": ""
         },
         "require": {
@@ -183,7 +185,7 @@
             "ext-mcrypt": "Install the Mcrypt extension in order to speed up a few other cryptographic operations.",
             "ext-openssl": "Install the OpenSSL extension in order to speed up a wide variety of cryptographic operations."
         },
-        "time": "2019-03-10T16:53:45+00:00",
+        "time": "2019-05-26T20:38:34+00:00",
         "type": "library",
         "installation-source": "dist",
         "autoload": {

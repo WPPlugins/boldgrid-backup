@@ -11,6 +11,26 @@ composer require boldgrid/library
 
 ## Changelog ##
 
+### 2.8.2 ###
+
+Release date: June 7th, 2019
+
+* Update: Updated dependencies.
+
+### 2.8.1 ###
+
+Release date: May 21st, 2019
+
+* Bug fix: Ensure correct library versions are set during bulk activation.
+
+### 2.8.0 ###
+
+Release date: Apr 16th, 2019
+
+* New feature: "Get a new key" updated to link to BoldGrid Central, and automatically add the key given.
+* New feature: Adding German translations, de_DE.
+* Update: Made translation ready. Text domain changed to boldgrid-library.
+
 ### 2.7.7 ###
 
 Release date: Jan 15th, 2019
