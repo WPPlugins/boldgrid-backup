@@ -4,10 +4,9 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit519e3bd0ed27530e516c404aa0d5ca45
+class ComposerStaticInit07c251787aeab30c2d77930d108a60a6
 {
     public static $files = array (
-        'f15d016d70663d5e96ccd2b863511eb8' => __DIR__ . '/..' . '/cbschuld/browser.php/lib/Browser.php',
         'decc78cc4436b1292c6c0d151b19445c' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/bootstrap.php',
     );
 
@@ -50,6 +49,7 @@ class ComposerStaticInit519e3bd0ed27530e516c404aa0d5ca45
         'Boldgrid\\Library\\Util\\Registration\\RegistrationInterface' => __DIR__ . '/..' . '/boldgrid/library/src/Util/Registration/RegistrationInterface.php',
         'Boldgrid\\Library\\Util\\Registration\\Theme' => __DIR__ . '/..' . '/boldgrid/library/src/Util/Registration/Theme.php',
         'Boldgrid\\Library\\Util\\Version' => __DIR__ . '/..' . '/boldgrid/library/src/Util/Version.php',
+        'Browser' => __DIR__ . '/..' . '/cbschuld/browser.php/lib/Browser.php',
         'Ifsnop\\Mysqldump\\CompressBzip2' => __DIR__ . '/..' . '/ifsnop/mysqldump-php/src/Ifsnop/Mysqldump/Mysqldump.php',
         'Ifsnop\\Mysqldump\\CompressGzip' => __DIR__ . '/..' . '/ifsnop/mysqldump-php/src/Ifsnop/Mysqldump/Mysqldump.php',
         'Ifsnop\\Mysqldump\\CompressManagerFactory' => __DIR__ . '/..' . '/ifsnop/mysqldump-php/src/Ifsnop/Mysqldump/Mysqldump.php',
@@ -91,9 +91,9 @@ class ComposerStaticInit519e3bd0ed27530e516c404aa0d5ca45
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit519e3bd0ed27530e516c404aa0d5ca45::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit519e3bd0ed27530e516c404aa0d5ca45::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit519e3bd0ed27530e516c404aa0d5ca45::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit07c251787aeab30c2d77930d108a60a6::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit07c251787aeab30c2d77930d108a60a6::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit07c251787aeab30c2d77930d108a60a6::$classMap;
 
         }, null, ClassLoader::class);
     }
