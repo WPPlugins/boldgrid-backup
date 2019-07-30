@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit475d001d5f346fe4b63bb9045d96db43
+class ComposerStaticInitcde83a649738bd6a43bda71113c06624
 {
     public static $files = array (
         'decc78cc4436b1292c6c0d151b19445c' => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib/bootstrap.php',
@@ -49,7 +49,6 @@ class ComposerStaticInit475d001d5f346fe4b63bb9045d96db43
         'Boldgrid\\Library\\Util\\Registration\\RegistrationInterface' => __DIR__ . '/..' . '/boldgrid/library/src/Util/Registration/RegistrationInterface.php',
         'Boldgrid\\Library\\Util\\Registration\\Theme' => __DIR__ . '/..' . '/boldgrid/library/src/Util/Registration/Theme.php',
         'Boldgrid\\Library\\Util\\Version' => __DIR__ . '/..' . '/boldgrid/library/src/Util/Version.php',
-        'Browser' => __DIR__ . '/..' . '/cbschuld/browser.php/lib/Browser.php',
         'Ifsnop\\Mysqldump\\CompressBzip2' => __DIR__ . '/..' . '/ifsnop/mysqldump-php/src/Ifsnop/Mysqldump/Mysqldump.php',
         'Ifsnop\\Mysqldump\\CompressGzip' => __DIR__ . '/..' . '/ifsnop/mysqldump-php/src/Ifsnop/Mysqldump/Mysqldump.php',
         'Ifsnop\\Mysqldump\\CompressManagerFactory' => __DIR__ . '/..' . '/ifsnop/mysqldump-php/src/Ifsnop/Mysqldump/Mysqldump.php',
@@ -91,9 +90,9 @@ class ComposerStaticInit475d001d5f346fe4b63bb9045d96db43
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit475d001d5f346fe4b63bb9045d96db43::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit475d001d5f346fe4b63bb9045d96db43::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit475d001d5f346fe4b63bb9045d96db43::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitcde83a649738bd6a43bda71113c06624::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitcde83a649738bd6a43bda71113c06624::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitcde83a649738bd6a43bda71113c06624::$classMap;
 
         }, null, ClassLoader::class);
     }
