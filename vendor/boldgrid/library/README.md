@@ -11,6 +11,13 @@ composer require boldgrid/library
 
 ## Changelog ##
 
+### 2.9.2 ###
+
+Release date: August 1st, 2019
+
+* Bug fix: Optimized plugin checker.
+* Updated: Updated deps.
+
 ### 2.9.1 ###
 
 Release date: July 25th, 2019
