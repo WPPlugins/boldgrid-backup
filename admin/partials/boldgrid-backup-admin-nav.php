@@ -23,9 +23,24 @@ $active = 'nav-tab-active';
 // phpcs:disable WordPress.CSRF.NonceVerification.NoNonceVerification
 $navs = [
 	[
+		'title' => __( 'Dashboard', 'boldgrid-backup' ),
+		'href'  => 'admin.php?page=boldgrid-backup-dashboard',
+		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-dashboard' === $_GET['page'] ? $active : '',
+	],
+	[
 		'title' => __( 'Backups', 'boldgrid-backup' ),
 		'href'  => 'admin.php?page=boldgrid-backup',
 		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup' === $_GET['page'] ? $active : '',
+	],
+	[
+		'title' => __( 'Transfers', 'boldgrid-backup' ),
+		'href'  => 'admin.php?page=boldgrid-backup-transfers',
+		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-transfers' === $_GET['page'] ? $active : '',
+	],
+	[
+		'title' => __( 'Tools', 'boldgrid-backup' ),
+		'href'  => 'admin.php?page=boldgrid-backup-tools',
+		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-tools' === $_GET['page'] ? $active : '',
 	],
 	[
 		'title' => __( 'Settings', 'boldgrid-backup' ),
@@ -36,11 +51,6 @@ $navs = [
 		'title' => __( 'Preflight Check', 'boldgrid-backup' ),
 		'href'  => 'admin.php?page=boldgrid-backup-test',
 		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-test' === $_GET['page'] ? $active : '',
-	],
-	[
-		'title' => __( 'Tools', 'boldgrid-backup' ),
-		'href'  => 'admin.php?page=boldgrid-backup-tools',
-		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-tools' === $_GET['page'] ? $active : '',
 	],
 	[
 		'title' => __( 'Support', 'boldgrid-backup' ),
