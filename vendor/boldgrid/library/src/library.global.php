@@ -40,11 +40,6 @@ return array(
 				'file' => 'boldgrid-inspirations/boldgrid-inspirations.php',
 				'priority' => 20,
 			),
-			'boldgrid-staging' => array(
-				'key' => 'staging',
-				'file' => 'boldgrid-staging/boldgrid-staging.php',
-				'priority' => 60,
-			),
 			'boldgrid-gallery' => array(
 				'key' => 'gallery-wc-canvas',
 				'file' => 'boldgrid-gallery/wc-gallery.php',
@@ -77,6 +72,11 @@ return array(
 			'wpforms-lite' => array(
 				'slug' => 'wpforms-lite',
 				'link' => '//wpforms.com/lite-upgrade/',
+				'priority' => 80,
+			),
+			'w3-total-cache' => array(
+				'slug' => 'w3-total-cache',
+				'link' => '//wordpress.org/plugins/w3-total-cache/',
 				'priority' => 80,
 			),
 		),
