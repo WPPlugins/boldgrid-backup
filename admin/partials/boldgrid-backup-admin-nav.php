@@ -2,7 +2,7 @@
 /**
  * File: boldgrid-backup-admin-nav.php
  *
- * This file contains the navbar for all BoldGrid Backup pages.
+ * This file contains the navbar for all plugin pages.
  *
  * @link https://www.boldgrid.com
  * @since 1.5.1
@@ -14,13 +14,14 @@
  * @author     BoldGrid <support@boldgrid.com>
  */
 
-// phpcs:disable WordPress.VIP
 
 defined( 'WPINC' ) || die;
 
+$core = apply_filters( 'boldgrid_backup_get_core', null );
+
 $active = 'nav-tab-active';
 
-// phpcs:disable WordPress.CSRF.NonceVerification.NoNonceVerification
+// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only page checks used to mark the active nav tab.
 $navs = [
 	[
 		'title' => __( 'Dashboard', 'boldgrid-backup' ),
@@ -57,8 +58,14 @@ $navs = [
 		'href'  => 'admin.php?page=boldgrid-backup-support',
 		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-support' === $_GET['page'] ? $active : '',
 	],
+	[
+		'title' => __( 'Premium Features', 'boldgrid-backup' ),
+		'href'  => 'admin.php?page=boldgrid-backup-premium-features',
+		'class' => ! empty( $_GET['page'] ) && 'boldgrid-backup-premium-features' === $_GET['page'] ? $active : '',
+		'count' => $core->plugin->getPageBySlug( 'boldgrid-backup-premium-features' )->getUnreadMarkup(),
+	],
 ];
-// phpcs:enable WordPress.CSRF.NonceVerification.NoNonceVerification
+// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 /**
  * Allow the update of our nav menu items.
@@ -72,11 +79,18 @@ $navs = apply_filters( 'boldgrid_backup_navs', $navs );
 $markup = '<h2 class="nav-tab-wrapper">';
 foreach ( $navs as $nav ) {
 	$markup .= sprintf(
-		'<a class="nav-tab %1$s" href="%2$s">%3$s</a>',
-		$nav['class'],
-		$nav['href'],
-		$nav['title']
+		'<a class="nav-tab %1$s" href="%2$s">%3$s',
+		esc_attr( $nav['class'] ),
+		esc_url( $nav['href'] ),
+		esc_html( $nav['title'] )
 	);
+	if ( isset( $nav['count'] ) ) {
+		$markup .= sprintf(
+			' %1$s',
+			$nav['count'] // This value is escaped already by Library\Plugin\Page::getUnreadMarkup
+		);
+	}
+	$markup .= '</a>';
 }
 $markup .= '</h2>';
 

@@ -16,7 +16,7 @@ namespace Boldgrid\Backup\Admin\Card;
 /**
  * Class: Premium
  *
- * This class is responsible for rendering the "Premium" card on the BoldGrid Backup dashboard.
+ * This class is responsible for rendering the "Premium" card on this plugin's dashboard.
  *
  * @since 1.11.0
  */
@@ -38,7 +38,7 @@ class Premium extends \Boldgrid\Library\Library\Ui\Card {
 		$features = [];
 
 		if ( empty( $api_key ) ) {
-			$this->title = esc_html__( 'Build Better Websites With BoldGrid Central', 'boldgrid-backup' );
+			$this->title = esc_html__( 'BoldGrid Central', 'boldgrid-backup' );
 
 			$this->subTitle = esc_html__( 'All the tools and services you need to succeed.', 'boldgrid-backup' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.NotSnakeCaseMemberVar
 

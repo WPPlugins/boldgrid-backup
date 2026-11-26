@@ -54,6 +54,7 @@ class Crontab {
 	 */
 	public function find_crons( array $patterns = [] ) {
 		$all_crons = $this->core->cron->get_all( false );
+		$all_crons = false === $all_crons ? array() : $all_crons;
 
 		$matched_crons = [];
 
@@ -75,24 +76,6 @@ class Crontab {
 	}
 
 	/**
-	 * Retrieve the system crontab entries.
-	 *
-	 * @since 1.11.1
-	 *
-	 * @return string|false
-	 */
-	public function read_crontab() {
-		if ( ! $this->core->test->is_crontab_available() ) {
-			return false;
-		}
-
-		$command = 'crontab -l';
-		$crontab = $this->core->execute_command( $command, $success );
-
-		return $success ? $crontab : false;
-	}
-
-	/**
 	 * Write to the system crontab.
 	 *
 	 * The crontab contents will be replaced with the string passed to this method.
@@ -103,6 +86,22 @@ class Crontab {
 	 * @return bool
 	 */
 	public function write_crontab( $crontab ) {
+		/**
+		 * Filter whether the system crontab may be replaced.
+		 *
+		 * This is the only place the plugin rewrites the crontab, so returning false here
+		 * makes every scheduling path a no-op. The test suite uses this so a run cannot
+		 * overwrite the crontab of the account running it.
+		 *
+		 * @since 1.17.4
+		 *
+		 * @param bool   $can_write Whether the crontab may be written.
+		 * @param string $crontab   The crontab contents that would be written.
+		 */
+		if ( ! apply_filters( 'boldgrid_backup_can_write_crontab', true, $crontab ) ) {
+			return false;
+		}
+
 		$backup_directory = $this->core->backup_dir->get();
 
 		if ( ! $this->core->wp_filesystem->is_writable( $backup_directory ) ) {
@@ -136,6 +135,10 @@ class Crontab {
 
 		// Remove temp crontab file.
 		$this->core->wp_filesystem->delete( $temp_crontab_path, false, 'f' );
+
+		if ( $this->core->cron ) {
+			$this->core->cron->clear_crontab_cache();
+		}
 
 		return (bool) $success;
 	}

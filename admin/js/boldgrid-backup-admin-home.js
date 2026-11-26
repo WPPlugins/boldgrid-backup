@@ -1,7 +1,7 @@
 /**
- * BoldGrid Backup admin home page.
+ * Plugin home page
  *
- * @summary JavaScript for the BoldGrid Backup admin home page.
+ * @summary JavaScript for the plugin home page.
  *
  * @since 1.0
  *
@@ -25,12 +25,7 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 
 	// Onload event listener.
 	$( function() {
-		var $urlImportSection = $( '#url-import-section' );
-
-		// On click action for the Upload button.
-		$( '#upload-archive-form' )
-			.find( '.button' )
-			.on( 'click', self.uploadButtonClicked );
+		var $urlImportSection = $( 'div#url-import-section' );
 
 		$( '.page-title-action.add-new' ).on( 'click', function() {
 			$( '#add_new' ).toggle();
@@ -53,10 +48,14 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 			$mineCountHelp.bgbuDrawAttention();
 		} );
 
+		/*
+		 * When importing an archive via url, it can be done by (1) clicking the submit button, or by
+		 * (2) having your mouse in the input box and pressing enter. This handles the latter.
+		 */
 		$urlImportSection
 			.find( 'input' )
 			.first()
-			.keypress( function( e ) {
+			.on( 'keypress', function( e ) {
 				if ( 13 === e.which ) {
 					self.urlUpload( e );
 				}
@@ -92,9 +91,15 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 		var $badExtension = $( '#bad_extension' ),
 			$fileSizeWarning = $( '[data-id="upload-backup"]:not(span)' ),
 			$fileTooLarge = $( '#file_too_large' ),
-			$submit = $( 'input:submit' ),
+			$submit = $(
+				$( this )
+					.parent()
+					.find( 'input:submit' )
+			),
+			$badFilename = $( '#bad_filename' ),
 			extension,
 			isBadExtension,
+			isBadFilename,
 			isTooBig,
 			maxSize = parseInt( $( '[name="MAX_FILE_SIZE"]' ).val() ),
 			name,
@@ -104,6 +109,7 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 			$fileSizeWarning.slideUp();
 			$fileTooLarge.slideUp();
 			$badExtension.slideUp();
+			$badFilename.slideUp();
 			$submit.attr( 'disabled', true );
 			return;
 		}
@@ -114,11 +120,18 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 
 		isTooBig = 0 > maxSize - size;
 		isBadExtension = 'zip' !== extension;
+		isBadFilename = ! name.match( /boldgrid-backup-.*-\d{8}-\d{6}/ );
 
 		if ( isBadExtension ) {
 			$badExtension.slideDown();
 		} else {
 			$badExtension.slideUp();
+		}
+
+		if ( isBadFilename ) {
+			$badFilename.slideDown();
+		} else {
+			$badFilename.slideUp();
 		}
 
 		if ( isTooBig ) {
@@ -129,7 +142,7 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 			$fileTooLarge.slideUp();
 		}
 
-		if ( isTooBig || isBadExtension ) {
+		if ( isTooBig || isBadExtension || isBadFilename ) {
 			$submit.attr( 'disabled', true );
 		} else {
 			$submit.attr( 'disabled', false );
@@ -174,27 +187,6 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 	};
 
 	/**
-	 * Confirm to delete a selected backup archive file.
-	 *
-	 * @since 1.2.2
-	 */
-	self.uploadButtonClicked = function() {
-
-		// Declare variables.
-		var $this = $( this );
-
-		// Disable the Upload button.
-		$this.css( 'pointer-events', 'none' );
-
-		// Show the spinner.
-		$this
-			.parent()
-			.find( '.spinner' )
-			.addClass( 'is-active' )
-			.css( 'display', 'inline-block' );
-	};
-
-	/**
 	 * Toggle a help section.
 	 *
 	 * @since 1.2.2
@@ -212,15 +204,28 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 	 */
 	self.urlUpload = function( e ) {
 		var jqxhr,
-			$this = $( this ),
+
+			/*
+			 * Get the target / $this. It will be a "click" if user clicked submit, and an "event" if
+			 * the user's mouse is in the text input and they hit enter.
+			 */
+			$this =
+				'object' === typeof e && e.type !== undefined && 'click' === e.type ? $( this ) : $( e.target ),
 			$spinner = $this.next(),
-			$notice = $( '#url-import-notice' ),
+			$notice = $this.parent().find( 'div#url-import-notice' ),
+			wpnonce = $( this )
+				.parent()
+				.find( 'input#_wpnonce' )
+				.val(),
 			urlRegex = new RegExp( lang.urlRegex, 'i' ),
 			data = {
 				action: 'boldgrid_backup_url_upload',
-				_wpnonce: $( '[name="_wpnonce"]' ).val(),
-				_wp_http_referer: $( '[name="_wp_http_referer"]' ).val(),
-				url: $( '[name="url"]' ).val()
+				_wpnonce: wpnonce,
+				_wp_http_referer: $( 'input[name="_wp_http_referer"]' ).val(),
+				url: $( this )
+					.parent()
+					.find( 'input[name="url"]' )
+					.val()
 			};
 
 		e.preventDefault();
@@ -245,7 +250,6 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 		$this.attr( 'disabled', 'disabled' );
 
 		$spinner.addClass( 'inline' );
-
 		jqxhr = $.post( ajaxurl, data, function( response ) {
 			if ( response.data !== undefined && response.data.filepath !== undefined ) {
 				$notice
@@ -254,7 +258,7 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 					.html(
 						lang.savedTo +
 							response.data.filepath +
-							' <a class="button" href="' +
+							'<br/> <a class="button" href="' +
 							response.data.detailsUrl +
 							'">' +
 							lang.viewDetails +
@@ -279,14 +283,14 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 					.addClass( 'notice-error' )
 					.html( response.data.error );
 
-				$this.removeAttr( 'disabled' );
+				$this.prop( 'disabled', false );
 			} else {
 				$notice
 					.removeClass( 'notice-success' )
 					.addClass( 'notice-error' )
 					.html( lang.unknownError );
 
-				$this.removeAttr( 'disabled' );
+				$this.prop( 'disabled', false );
 			}
 		} )
 			.error( function() {
@@ -295,10 +299,11 @@ BOLDGRID.BACKUP.HOME = function( $ ) {
 					.addClass( 'notice-error' )
 					.html( lang.ajaxError + jqxhr.status + ' (' + jqxhr.statusText + ')' );
 
-				$this.removeAttr( 'disabled' );
+				$this.prop( 'disabled', false );
 			} )
 			.always( function() {
 				$notice.wrapInner( '<p></p>' ).show();
+				$spinner.removeClass( 'is-active' );
 				$spinner.removeClass( 'inline' );
 			} );
 	};

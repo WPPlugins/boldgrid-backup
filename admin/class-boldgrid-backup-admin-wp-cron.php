@@ -107,7 +107,7 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 *
 	 * @since 1.6.0
 	 *
-	 * @param  array $settings BoldGrid Backup settings.
+	 * @param  array $settings Settings.
 	 * @return bool
 	 */
 	public function add_all_crons( $settings = array() ) {
@@ -235,7 +235,7 @@ class Boldgrid_Backup_Admin_WP_Cron {
 
 			$action_key = key( $cron[ $action ] );
 
-			$ours[] = sprintf( '%1$s (%2$s %3$s %4$s)', $action, $cron[ $action ][ $action_key ]['schedule'], __( 'starting', 'boldgrid-backup' ), date( 'Y.m.d h:i:s a e', $time ) );
+			$ours[] = sprintf( '%1$s (%2$s %3$s %4$s)', $action, $cron[ $action ][ $action_key ]['schedule'], __( 'starting', 'boldgrid-backup' ), gmdate( 'Y.m.d h:i:s a e', $time ) );
 		}
 
 		return $ours;
@@ -268,7 +268,7 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 *
 	 * @since 1.5.1
 	 *
-	 * @param  array  $settings BoldGrid Backup settings.
+	 * @param  array  $settings Settings.
 	 * @param  string $hook     Hook name.
 	 * @return bool
 	 */
@@ -325,9 +325,8 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 * This hook will run every 5 minutes and run one job at a time, such as
 	 * upload to a remote storage provider.
 	 *
-	 * This method is usually ran after saving the BoldGrid Backup settings. If
-	 * after save wp-cron is our scheduler, then we need to make sure we have
-	 * the "run_jobs" wp-cron scheduled.
+	 * This method is usually ran after saving the settings. If after save wp-cron is our scheduler,
+	 * then we need tomake sure we have the "run_jobs" wp-cron scheduled.
 	 *
 	 * @since 1.5.2
 	 *
@@ -350,6 +349,7 @@ class Boldgrid_Backup_Admin_WP_Cron {
 	 * @since 1.5.1
 	 */
 	public function backup() {
-		$archive_info = $this->core->archive_files( true );
+		$archiver = new Boldgrid_Backup_Archiver();
+		$archiver->run();
 	}
 }

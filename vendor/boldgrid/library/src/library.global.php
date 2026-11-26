@@ -6,6 +6,8 @@
 defined( 'WPFORMS_SHAREASALE_ID' ) || define( 'WPFORMS_SHAREASALE_ID', '1581233' );
 
 return array(
+	// libraryVersion is used to put the version number on js/css files.
+	'libraryVersion' => '2.13.15',
 	'api' => 'https://api.boldgrid.com',
 	'option' => 'license',
 	'key' => get_site_option( 'boldgrid_api_key', null ),
@@ -45,11 +47,6 @@ return array(
 				'file' => 'boldgrid-gallery/wc-gallery.php',
 				'priority' => 70,
 			),
-			'boldgrid-ninja-forms' => array(
-				'key' => 'ninja-forms',
-				'file' => 'boldgrid-ninja-forms/ninja-forms.php',
-				'priority' => 80,
-			),
 		),
 
 		// WordPress.org recommended plugins.
@@ -69,15 +66,17 @@ return array(
 				'link' => '//wordpress.org/plugins/boldgrid-backup/',
 				'priority' => 40,
 			),
-			'wpforms-lite' => array(
-				'slug' => 'wpforms-lite',
-				'link' => '//wpforms.com/lite-upgrade/',
+			'weforms' => array(
+				'slug' => 'weforms',
+				'link' => '//wordpress.org/plugins/weforms',
 				'priority' => 80,
+				'hide_premium' => true,
 			),
 			'w3-total-cache' => array(
 				'slug' => 'w3-total-cache',
 				'link' => '//wordpress.org/plugins/w3-total-cache/',
 				'priority' => 80,
+				'hide_premium' => true,
 			),
 		),
 	),
@@ -139,4 +138,8 @@ return array(
 			'priority'  => 'core',
 		),
 	),
+
+
+	// Google Analytics ID, used by the Usage class.
+	'gaId' => 'UA-1501988-42',
 );

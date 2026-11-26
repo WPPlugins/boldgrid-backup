@@ -82,6 +82,14 @@ class Configs {
 			}
 		}
 
+		/*
+		 * Allow the default configs to be filtered via an option, bg_library_configs.
+		 *
+		 * Filtering via a actual filter (above) may be difficult due to timing / plugin load order.
+		 */
+		$option_overrides = get_option( 'bglib_configs', array() );
+		$defaults         = wp_parse_args( $option_overrides, $defaults );
+
 		return self::$configs = wp_parse_args( $configs, $defaults );
 	}
 
@@ -133,12 +141,10 @@ class Configs {
 	public static function getPlugins( $filters = array() ) {
 		$plugins = array();
 
-		foreach( self::get( 'plugins' ) as $plugin ) {
-			$slug = Plugin::getFileSlug( $plugin['file'] );
-
+		foreach ( self::get( 'plugins' ) as $plugin ) {
 			// If no filters, add the plugin. Else, only add the plugin if all filters match.
 			if ( empty( $filters ) ) {
-				$plugins[] = new Plugin( $slug );
+				$plugins[] = \Boldgrid\Library\Library\Plugin\Factory::create( $plugin['file'] );
 			} else {
 				$addPlugin = true;
 
@@ -149,7 +155,7 @@ class Configs {
 				}
 
 				if ( $addPlugin ) {
-					$plugins[] = new Plugin( $slug );
+					$plugins[] = \Boldgrid\Library\Library\Plugin\Factory::create( $plugin['file'] );
 				}
 			}
 		}

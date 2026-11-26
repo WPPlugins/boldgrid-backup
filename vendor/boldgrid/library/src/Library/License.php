@@ -335,7 +335,7 @@ class License {
 	 * @hook Boldgrid\Library\License\getApiKey
 	 */
 	public function getApiKey() {
-		return get_option( 'boldgrid_api_key' );
+		return get_site_option( 'boldgrid_api_key' );
 	}
 
 	/**
@@ -343,7 +343,7 @@ class License {
 	 *
 	 * @since  1.0.0
 	 *
-	 * @nohook
+	 * @hook Boldgrid\Library\License\getData
 	 *
 	 * @return $data The data class property.
 	 */

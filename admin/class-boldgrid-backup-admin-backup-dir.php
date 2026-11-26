@@ -8,11 +8,9 @@
  * @package    Boldgrid_Backup
  * @subpackage Boldgrid_Backup/admin
  * @copyright  BoldGrid.com
- * @version    $Id$
  * @author     BoldGrid.com <wpb@boldgrid.com>
+ *
  */
-
-// phpcs:disable WordPress.VIP
 
 /**
  * Class: Boldgrid_Backup_Admin_Backup_Dir
@@ -98,6 +96,8 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 
 		$backup_dir = untrailingslashit( $backup_dir );
 
+		$logs_dir = $this->get_logs_dir( $backup_dir );
+
 		$htaccess_path   = $backup_dir . DIRECTORY_SEPARATOR . '.htaccess';
 		$index_html_path = $backup_dir . DIRECTORY_SEPARATOR . 'index.html';
 		$index_php_path  = $backup_dir . DIRECTORY_SEPARATOR . 'index.php';
@@ -106,6 +106,11 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 			array(
 				'type'  => 'dir',
 				'path'  => $backup_dir,
+				'chmod' => 0700,
+			),
+			array(
+				'type'  => 'dir',
+				'path'  => $logs_dir,
 				'chmod' => 0700,
 			),
 			array(
@@ -192,17 +197,32 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 	 *
 	 * @since 1.7.0
 	 *
-	 * @param  string $search The search string / needle.
+	 * @param  string $search      The search string / needle.
+	 * @param  string $search_type The type of search to perform. As you can see based on this method's
+	 *                             name, originally we only found files containing a string. As of 1.13.8,
+	 *                             you can pass a $search_type of 'end' to find files ending with a
+	 *                             string.
 	 * @return array
 	 */
-	public function dirlist_containing( $search ) {
+	public function dirlist_containing( $search, $search_type = 'contain' ) {
 		$matches = array();
 		$dirlist = $this->dirlist();
 
 		// Find all the files including $search in their filename.
 		foreach ( $dirlist as $filename => $filedata ) {
-			if ( false !== strpos( $filename, $search ) ) {
-				$matches[ $filename ] = $filedata;
+			switch ( $search_type ) {
+				case 'end':
+					// As of 1.13.8, find files ending with string.
+					if ( substr( $filename, -strlen( $search ) ) === $search ) {
+						$matches[ $filename ] = $filedata;
+					}
+					break;
+				default:
+					// Default behaviour, find files containing.
+					if ( false !== strpos( $filename, $search ) ) {
+						$matches[ $filename ] = $filedata;
+					}
+					break;
 			}
 		}
 
@@ -236,6 +256,62 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 	}
 
 	/**
+	 * Get the directory to our logs folder.
+	 *
+	 * @since 1.12.5
+	 *
+	 * @param  string $backup_dir Backup directory path.
+	 * @return string             The filepath to the logs directory.
+	 */
+	public function get_logs_dir( $backup_dir = null ) {
+		$backup_dir = ! empty( $backup_dir ) ? $backup_dir : $this->get();
+
+		$logs_dir = '';
+
+		// When looking for an existing logs dir, we'll be looking for a dir beginning with this prefix.
+		$prefix = 'logs-' . $this->core->get_backup_identifier() . '-';
+
+		/*
+		 * Check to see if we already have a logs directory created.
+		 *
+		 * We'll do this by getting a dir list of the backup directory, and then looking for a folder
+		 * named in this format: logs-[BACKUP IDENTIFIER]-[16 CHARS]
+		 */
+
+		// Get directory listing of backup directory.
+		$dirlist = $this->core->wp_filesystem->dirlist( $backup_dir );
+		$dirlist = is_array( $dirlist ) ? $dirlist : array();
+
+		// Look for a logs directory.
+		foreach ( $dirlist as $file ) {
+			if ( 'd' !== $file['type'] ) {
+				continue;
+			}
+
+			preg_match( '/^' . $prefix . '[a-zA-Z0-9]{16}$/', $file['name'], $matches );
+
+			if ( ! empty( $matches ) ) {
+				$logs_dir = Boldgrid_Backup_Admin_Utility::trailingslashit( $backup_dir ) . $matches[0];
+				break;
+			}
+		}
+
+		/*
+		 * If we need to, create our log directory.
+		 *
+		 * We're using the 16 random characters at the end of the folder name to stay consistent with
+		 * Total Upkeep Premium.
+		 *
+		 * @link https://github.com/BoldGrid/boldgrid-backup-premium/blob/ea33c7fc1b9a184d17ee50b2e61e665967595e85/admin/class-boldgrid-backup-premium-admin-historical.php#L165-L175
+		 */
+		if ( empty( $logs_dir ) ) {
+			$logs_dir = $backup_dir . DIRECTORY_SEPARATOR . $prefix . substr( md5( time() ), -16 );
+		}
+
+		return $logs_dir;
+	}
+
+	/**
 	 * Get an array of possible backup directories.
 	 *
 	 * @since  1.5.1
@@ -262,7 +338,8 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 				 * advantage of the App_Data folder is that, any file you place
 				 * there won't be downloadable.
 				 */
-				$app_data = $_SERVER['DOCUMENT_ROOT'] . DIRECTORY_SEPARATOR . 'App_Data';
+				$document_root = sanitize_text_field( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) );
+				$app_data      = $document_root . DIRECTORY_SEPARATOR . 'App_Data';
 				$dirs[]   = str_replace( '\\\\', '\\', $app_data );
 			}
 		}
@@ -289,12 +366,32 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 	}
 
 	/**
+	 * Generate a random string of characters for a directory suffix.
+	 *
+	 * @since 1.11.7
+	 *
+	 * @return string
+	 */
+	public function generate_suffix() {
+		$suffix = '';
+		$chars  = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+
+		for ( $i = 0; $i < 12; $i++ ) {
+			$suffix .= $chars[ wp_rand( 0, strlen( $chars ) - 1 ) ];
+		}
+
+		return $suffix;
+	}
+
+	/**
 	 * Set our backup directory.
 	 *
 	 * Based on the environment, determine where best backup dir should be and
 	 * then create it.
 	 *
 	 * @since 1.5.2
+	 *
+	 * @see self::generate_suffix()
 	 *
 	 * @return mixed Backup directory on success, false on failure.
 	 */
@@ -317,9 +414,10 @@ class Boldgrid_Backup_Admin_Backup_Dir {
 			 * If directory is the wp-content directory, add additional random characters so that
 			 * the backup directory is not simply wp-content/boldgrid_backup.
 			 */
-			$append           = WP_CONTENT_DIR !== $possible_dir ? '' : '_' . wp_generate_password( 12, false );
+			$append           = WP_CONTENT_DIR !== $possible_dir ? '' : '_' . $this->generate_suffix();
 			$possible_dir    .= DIRECTORY_SEPARATOR . 'boldgrid_backup' . $append;
 			$backup_directory = $this->create( $possible_dir );
+
 			if ( ! $backup_directory ) {
 				continue;
 			}

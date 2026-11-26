@@ -12,7 +12,7 @@
  * @copyright  BoldGrid
  * @author     BoldGrid <support@boldgrid.com>
  *
- * phpcs:disable WordPress.WP.AlternativeFunctions,WordPress.XSS.EscapeOutput
+ * phpcs:disable WordPress.WP.AlternativeFunctions,WordPress.Security.EscapeOutput
  */
 
 namespace Boldgrid\Backup\Cli;
@@ -159,37 +159,6 @@ class Site_Check {
 	}
 
 	/**
-	 * Check if a port is open.
-	 *
-	 * @since 1.10.0
-	 * @static
-	 *
-	 * @link https://www.php.net/manual/en/function.fsockopen.php
-	 *
-	 * @param  int    $port    Port number (1-65535).
-	 * @param  string $host    Optional hostname; defaults to "localhost".
-	 * @param  int    $timeout Connect timeout, in seconds; defaults to 5.
-	 * @param  int    $errno   If provided, holds the system level error number that occurred in the system-level connect() call.
-	 * @param  string $errstr  The error message as a string.
-	 * @return bool
-	 */
-	public static function check_port( $port, $host = 'localhost', $timeout = 5, &$errno, &$errstr ) {
-		// Check for valid port reange.
-		if ( 0 > $port || 65535 < $port ) {
-			return false;
-		}
-
-		$res = @fsockopen( $host, $port, $errno, $errstr, $timeout ); // phpcs:ignore Generic.PHP.NoSilencedErrors
-
-		if ( is_resource( $res ) ) {
-			fclose( $res );
-			return true;
-		}
-
-		return false;
-	}
-
-	/**
 	 * Perform a site check.
 	 *
 	 * @since 1.10.0
@@ -233,7 +202,7 @@ class Site_Check {
 	public static function send_notification() {
 		$recipient = Info::get_info()['site_title'] . ' <' . Info::get_email_arg() . '>';
 		$subject   = 'Failed Site Check for ' . Info::get_info()['siteurl'];
-		$message   = "A Site Check has failed.  You should check your site and can perform a manual restoration.\r\n\r\nFor help, please visit: https://www.boldgrid.com/support/boldgrid-backup/what-to-do-when-boldgrid-backup-site-check-fails/\r\n\r\nYou can manage notifications in your WordPress admin panel, under BoldGrid Backup Settings at:\r\n" .
+		$message   = "A Site Check has failed.  You should check your site and can perform a manual restoration.\r\n\r\nFor help, please visit: https://www.boldgrid.com/support/boldgrid-backup/what-to-do-when-boldgrid-backup-site-check-fails/\r\n\r\nYou can manage notifications in your WordPress admin panel, under Total Upkeep Settings at:\r\n" .
 			Info::get_info()['siteurl'] .
 			"/wp-admin/admin.php?page=boldgrid-backup-settings\r\n";
 		Log::write( 'Sending email notification for failed site check to "' . $recipient . '".', LOG_INFO );

@@ -11,6 +11,174 @@ composer require boldgrid/library
 
 ## Changelog ##
 
+### 2.13.15 ###
+Release Date: Mar 12, 2025
+* Update: UI fixes to support new Direct Transfer feature in Total Upkeep.
+
+### 2.13.14 ###
+Release Date: May 13, 2024
+* Update: Fix additional PHP 8.2 Deprecation notices.
+
+### 2.13.13 ###
+
+Release Date: Apr 19, 2024
+* Bug Fix: Fixed issue with invalid application of the 'random_password' filter [#117](https://github.com/BoldGrid/library/issues/117)
+
+### 2.13.12 ###
+
+Release date: Feb 7th, 2024
+* Bug Fix: Incorrect Usage of ABSPATH which breaks sites using custom WordPress install paths [#114](https://github.com/BoldGrid/library/issues/114)
+
+### 2.13.11 ###
+
+Release date: May 23rd, 2023
+* Update: Fix PHP 8.2 Deprecation notices.
+
+### 2.13.10 ###
+
+Release date: November 1st, 2022
+
+* Update: Allow menus to be hidden.
+
+### 2.13.9 ###
+
+Release date: June 5th, 2022
+
+* Bug Fix: Fix fatal error 'IMH_Central class not found' occuring on some installs.
+
+### 2.13.8 ###
+
+Release date: June 26th, 2022
+
+* Bug Fix: Allow premium license key on preview servers.
+
+### 2.13.7 ###
+
+Release date: May 25th, 2022
+
+* Update: Add filters to premium urls.
+* Update: Add fallback filters for IMH Central users when Boldgrid Connect plugin is inactive.
+
+### 2.13.6 ###
+
+Release date: March 15th, 2022
+
+* Update: Allow configs to be updated via an option.
+* Update: Misc updates to automated tests.
+* Bug fix: Avoid issues on the ftp filesystem.
+
+### 2.13.5 ###
+
+Release date: September 8, 2021
+
+* Bug Fix: Review prompt prevents admins from deleting other user accounts [#192](https://github.com/BoldGrid/post-and-page-builder/issues/192)
+
+### 2.13.4 ###
+
+Release date: June 10th, 2021
+
+* Bug Fix: Avoid PHP Error in Dashboard/SortWidgets.php by validating widget containers.
+
+### 2.13.3 ###
+
+Release date: October 13th, 2020
+
+* Bug Fix: Avoid PHP Warning in Dashboard/SortWidgets.php by validating widgets.
+* Bug Fix: Avoid PHP Warning in NewsWidget.php by validating posts.
+
+### 2.13.2 ###
+
+Release date: August 12th, 2020
+
+* Update: Various changes for WordPress 5.5
+* Bug Fix: Added transient validatiors.
+
+### 2.13.1 ###
+
+Release date: July 28th, 2020
+
+* Bug Fix: php 7.4 compatibility issue in Dashboard News Widget.
+
+### 2.13.0 ###
+
+Release date: July 7th, 2020
+
+* Bug Fix: Fixed css inconsistency between firefox and chrome
+* Bug Fix: Fixed padding of links to match footer text.
+* Update: Removed Auto Update functionality from library and moved to Total Upkeep plugin.
+* New Feature: Added Plugin\Factory Class allowing for Plugin\Plugin objects to be generated via factory.
+* New Feature: Added new methods to Plugin\Plugins class.
+* New Feature: Added new UnitTests.
+* New Feature: Updated UI to use a fixed container layout.
+
+### 2.12.3 ###
+
+Release date: June 23rd, 2020
+
+* Bug fix: Check for Card class before using card.
+
+### 2.12.2 ###
+
+Release date: May 29th, 2020
+
+* Bug fix: Do not load libraries from deleted plugins.
+* Update: Expanded Plugins class and added Themes class.
+
+### 2.12.1 ###
+
+Release date: February 7th, 2020
+
+* Update: Display plugin notices via javascript.
+
+### 2.12.0 ###
+
+Release date: February 6th, 2020
+
+* Update: Added plugin notifications.
+
+### 2.11.1 ###
+
+Release date: January 14th, 2019
+
+* Update: Added spinner for the UI menu while the page loads.
+
+### 2.11.0 ###
+
+Release date: December 19th, 2019
+
+* Update: Added Usage class.
+* Update: Added methods to Plugin class for getting / testing version data via plugins_checked.
+
+### 2.10.7 ###
+
+Release date: December 10th, 2019
+
+* Update: Changed the recommended form plugin from WPForms to weForms.
+
+### 2.10.6 ###
+
+Release date: November 19, 2019
+
+* Update: Renamed plugin from "BoldGrid Backup" to "Total Upkeep".
+
+### 2.10.5 ###
+
+Release date: November 11, 2019
+
+* Bug fix: Misc style fixes for WordPress 5.3.
+
+### 2.10.4 ###
+
+Release date: October 11th, 2019
+
+* Bug fix: Moved temporary pluggable function code to a new file to fix scope.
+
+### 2.10.3 ###
+
+Release date: October 10th, 2019
+
+* Bug fix: Stop using pluggable.php file.
+
 ### 2.10.2 ###
 
 Release date: September 17th, 2019

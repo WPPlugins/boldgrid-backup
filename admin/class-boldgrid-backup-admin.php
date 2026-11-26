@@ -12,7 +12,6 @@
  * @author     BoldGrid <support@boldgrid.com>
  */
 
-// phpcs:disable WordPress.VIP
 
 /**
  * Class: Boldgrid_Backup_Admin
@@ -92,6 +91,10 @@ class Boldgrid_Backup_Admin {
 	 * @since 1.0
 	 */
 	public function enqueue_styles() {
+		if ( self::is_upkeep_page() ) {
+			Boldgrid\Library\Library\Ui\Page::enqueueScripts();
+		}
+
 		$core = apply_filters( 'boldgrid_backup_get_core', null );
 
 		/*
@@ -117,14 +120,17 @@ class Boldgrid_Backup_Admin {
 			false
 		);
 
-		$spinner     = '<span class="spinner inline"></span> ';
-		$dots        = ' ...';
+		$spinner = '<span class="spinner inline"></span> ';
+		$dots    = ' ...';
+
 		$translation = array(
 			'is_premium'      => ( true === $this->config->get_is_premium() ? 'true' : 'false' ),
 			'lang'            => $this->config->lang,
 			'spinner_loading' => $spinner . __( 'Loading', 'boldgrid-backup' ) . $dots,
 			'spinner'         => $spinner,
 			'get_premium_url' => Boldgrid_Backup_Admin_Go_Pro::$url,
+			'is_done'         => Boldgrid_Backup_Admin_In_Progress::is_done(),
+			'is_quick_fail'   => Boldgrid_Backup_Admin_In_Progress::is_quick_fail(),
 		);
 
 		wp_localize_script( 'boldgrid-backup-admin', 'BoldGridBackupAdmin', $translation );
@@ -136,12 +142,12 @@ class Boldgrid_Backup_Admin {
 		wp_register_script(
 			$handle,
 			plugin_dir_url( __FILE__ ) . 'js/' . $handle . '.js',
-			array( 'jquery' ),
+			array( 'jquery', 'wp-i18n' ),
 			BOLDGRID_BACKUP_VERSION,
 			false
 		);
 		$translation = array(
-			'archive_file_size'           => __( 'Archive file size: ', 'boldgrid_backup' ),
+			'archive_file_size'           => __( 'Archive file size: ', 'boldgrid-backup' ),
 			'size_before_compression'     => __( 'File size before compression: ', 'boldgrid-backup' ),
 			'adding_tables'               => __( 'Adding tables.', 'boldgrid-backup' ),
 			'completing_database'         => __( 'Completing database backup...', 'boldgrid-backup' ),
@@ -152,6 +158,7 @@ class Boldgrid_Backup_Admin {
 			'get_support'                 => $core->lang['get_support'],
 		);
 		wp_localize_script( $handle, 'BoldGridBackupAdminInProgress', $translation );
+		wp_set_script_translations( 'handle', 'boldgrid-backup' );
 		wp_enqueue_script( $handle );
 
 		// The "In Progress" script relies on the heartbeat.
@@ -165,7 +172,7 @@ class Boldgrid_Backup_Admin {
 		wp_enqueue_script( 'jquery-effects-bounce' );
 
 		// Enqueue CSS for the home page.
-		if ( isset( $_REQUEST['page'] ) && 'boldgrid-backup' === $_REQUEST['page'] ) { // phpcs:ignore WordPress.CSRF.NonceVerification.NoNonceVerification
+		if ( isset( $_REQUEST['page'] ) && 'boldgrid-backup' === $_REQUEST['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page check used to decide which assets to enqueue.
 			wp_enqueue_style(
 				'boldgrid-backup-admin-home',
 				plugin_dir_url( __FILE__ ) . 'css/boldgrid-backup-admin-home.css', array(),
@@ -232,7 +239,101 @@ class Boldgrid_Backup_Admin {
 		// Set the configuration array in the class property.
 		self::$configs = $configs;
 
+		/*
+		 * Translate user-facing config strings on init (WP 6.7+).
+		 *
+		 * config.plugin.php is required during plugin bootstrap, before init.
+		 * Keep raw English there and localize here so translations are not
+		 * loaded too early.
+		 */
+		if ( did_action( 'init' ) && ! doing_action( 'init' ) ) {
+			self::localize_configs();
+		} else {
+			add_action( 'init', array( __CLASS__, 'localize_configs' ) );
+		}
+
 		// Return the configuration array.
-		return $configs;
+		return self::$configs;
+	}
+
+	/**
+	 * Get configs by reference so init-time localization updates all consumers.
+	 *
+	 * @since 1.17.3
+	 *
+	 * @return array
+	 */
+	public static function &get_configs_ref() {
+		self::get_configs();
+		return self::$configs;
+	}
+
+	/**
+	 * Localize translatable strings in the plugin config.
+	 *
+	 * @since 1.17.3
+	 */
+	public static function localize_configs() {
+		if ( empty( self::$configs ) || ! empty( self::$configs['_localized'] ) ) {
+			return;
+		}
+
+		// translators: 1: Number of seconds.
+		self::$configs['lang']['est_pause'] = esc_html__( 'Estimated Pause: %s seconds', 'boldgrid-backup' );
+
+		if ( isset( self::$configs['premium_remote']['google_drive']['title'] ) ) {
+			self::$configs['premium_remote']['google_drive']['title'] = __( 'Google Drive', 'boldgrid-backup' );
+		}
+		if ( isset( self::$configs['premium_remote']['amazon_s3']['title'] ) ) {
+			self::$configs['premium_remote']['amazon_s3']['title'] = __( 'Amazon S3', 'boldgrid-backup' );
+		}
+		if ( isset( self::$configs['premium_remote']['dreamobjects']['title'] ) ) {
+			self::$configs['premium_remote']['dreamobjects']['title'] = __( 'DreamObjects', 'boldgrid-backup' );
+		}
+
+		$default_intervals = array(
+			'*/5 * * * *'  => esc_html__( 'Every 5 Minutes', 'boldgrid-backup' ),
+			'*/10 * * * *' => esc_html__( 'Every 10 Minutes', 'boldgrid-backup' ),
+			'*/30 * * * *' => esc_html__( 'Every 30 Minutes', 'boldgrid-backup' ),
+			'0 * * * *'    => esc_html__( 'Once Every Hour', 'boldgrid-backup' ),
+		);
+
+		if ( ! empty( self::$configs['cron_intervals'] ) && is_array( self::$configs['cron_intervals'] ) ) {
+			// Translate known default labels while preserving any custom intervals from config.local.php.
+			foreach ( self::$configs['cron_intervals'] as $key => $label ) {
+				if ( isset( $default_intervals[ $key ] ) ) {
+					self::$configs['cron_intervals'][ $key ] = $default_intervals[ $key ];
+				}
+			}
+		} else {
+			self::$configs['cron_intervals'] = $default_intervals;
+		}
+
+		self::$configs['_localized'] = true;
+	}
+
+	/**
+	 * Whether or not the current screen is a Total Upkeep page.
+	 *
+	 * @since 1.14.0
+	 *
+	 * @return bool
+	 */
+	public static function is_upkeep_page() {
+		$screen = get_current_screen();
+
+		$prefixes = [
+			'toplevel_page_boldgrid-backup-',
+			'total-upkeep_page_',
+			'admin_page_boldgrid-backup-',
+		];
+
+		foreach ( $prefixes as $prefix ) {
+			if ( substr( $screen->id, 0, strlen( $prefix ) ) === $prefix ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

@@ -1,5 +1,5 @@
 /**
- * Summary
+ * Archive Details
  *
  * @summary JS for all admin backup pages.
  *
@@ -28,7 +28,7 @@ BoldGrid.ArchiveDetails = function( $ ) {
 			data = {
 				action: 'boldgrid_backup_remote_storage_upload_' + provider,
 				filename: $( '#filename' ).val(),
-				security: $( '#_wpnonce' ).val()
+				security: $( '#bgbkup_remote_upload_nonce' ).val()
 			},
 			failUpload;
 
@@ -78,7 +78,7 @@ BoldGrid.ArchiveDetails = function( $ ) {
 			data = {
 				action: 'boldgrid_backup_remote_storage_download_' + provider,
 				filename: $( '#filename' ).val(),
-				security: $( '#_wpnonce' ).val()
+				security: $( '#bgbkup_archive_details_nonce' ).val()
 			},
 			$spinner = $button.next( '.spinner' ),
 			$wpbody = $body.find( '#wpbody' );
@@ -161,11 +161,12 @@ BoldGrid.ArchiveDetails = function( $ ) {
 			data = {
 				action: 'boldgrid_backup_update_archive_details',
 				filename: $( '#filename' ).val(),
-				security: $( '#_wpnonce' ).val(),
+				security: $( '#bgbkup_archive_details_nonce' ).val(),
 				attributes: {
-					title: $( '[name="backup_title"]' ).val(),
-					description: $( '[name="backup_description"]' ).val(),
-					protect: $( '[name="backup_protect"]' ).val()
+					title: $( 'input#title' ).val(),
+					description: $( 'textarea#backup-description' ).val(),
+					protect: $( 'select#backup-protect' ).val(),
+					encrypt_db: $( 'select#encrypt-db' ).val()
 				}
 			},
 			onFail,

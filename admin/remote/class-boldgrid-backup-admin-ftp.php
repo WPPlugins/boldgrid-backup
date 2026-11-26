@@ -12,7 +12,6 @@
  * @author     BoldGrid <support@boldgrid.com>
  */
 
-// phpcs:disable WordPress.VIP
 
 /**
  * Class: Boldgrid_Backup_Admin_Ftp
@@ -41,6 +40,14 @@ class Boldgrid_Backup_Admin_Ftp {
 		'ftpes' => 21,
 		'sftp'  => 22,
 	];
+
+	/**
+	 * Port
+	 *
+	 * @since 1.6.0
+	 * @var   string
+	 */
+	public $port;
 
 	/**
 	 * Default type.
@@ -193,6 +200,18 @@ class Boldgrid_Backup_Admin_Ftp {
 	private $connection = null;
 
 	/**
+	 * Whether the last ftp_connect() / ftp_ssl_connect() attempt failed.
+	 *
+	 * Those functions return false and also emit E_WARNING when DNS lookup fails.
+	 * empty( false ) is true, so a later connect() in the same request (log_in()
+	 * after get_contents()) would try again and warn a second time.
+	 *
+	 * @since 1.17.5
+	 * @var bool
+	 */
+	private $connection_failed = false;
+
+	/**
 	 * The core class object.
 	 *
 	 * @since 1.6.0
@@ -238,6 +257,14 @@ class Boldgrid_Backup_Admin_Ftp {
 	private $reconnected = false;
 
 	/**
+	 * Page class.
+	 *
+	 * @since 1.6.0
+	 * @var   Boldgrid_Backup_Admin_Ftp_Page
+	 */
+	public $page;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 1.6.0
@@ -261,7 +288,7 @@ class Boldgrid_Backup_Admin_Ftp {
 	 * @since 1.6.0
 	 */
 	public function connect() {
-		if ( ! empty( $this->connection ) ) {
+		if ( ! empty( $this->connection ) || $this->connection_failed ) {
 			return;
 		}
 
@@ -271,19 +298,130 @@ class Boldgrid_Backup_Admin_Ftp {
 			return;
 		}
 
+		/**
+		 * ftp_connect() / ftp_ssl_connect() emit E_WARNING when getaddrinfo fails.
+		 * On PHP 8 that warning still reaches Query Monitor when a custom error
+		 * handler is active. Skip the socket call when the host does not resolve.
+		 */
+		if ( ( 'ftp' === $this->type || 'ftpes' === $this->type ) && ! $this->host_resolves( $this->host ) ) {
+			$this->mark_connection_failed();
+			return;
+		}
+
 		switch ( $this->type ) {
 			case 'ftp':
-				$this->connection = ftp_connect( $this->host, $this->port, $this->timeout );
+				$this->connection = $this->open_ftp( $this->host, $this->port, false );
 				break;
 			case 'ftpes':
-				$this->connection = ftp_ssl_connect( $this->host, $this->port, $this->timeout );
+				$this->connection = $this->open_ftp( $this->host, $this->port, true );
 				break;
 			case 'sftp':
-				$this->connection = new phpseclib\Net\SFTP( $this->host, $this->port );
+				$this->connection = new phpseclib3\Net\SFTP( $this->host, $this->port );
 				break;
 			default:
 				break;
 		}
+
+		if ( ( 'ftp' === $this->type || 'ftpes' === $this->type ) && ! $this->is_ftp_connection( $this->connection ) ) {
+			$this->mark_connection_failed();
+		}
+	}
+
+	/**
+	 * Whether a host is an IP or the system resolver has an address for it.
+	 *
+	 * socket_addrinfo_lookup() follows getaddrinfo() for both address families,
+	 * including hosts-file entries that have no DNS record, and it does not warn
+	 * when the name is missing. Without that lookup, return true so open_ftp()
+	 * resolves the name instead of rejecting an IPv6 hosts-file entry.
+	 *
+	 * @since 1.17.5
+	 *
+	 * @param string $host Hostname or IP.
+	 * @return bool
+	 */
+	private function host_resolves( $host ) {
+		if ( false !== filter_var( $host, FILTER_VALIDATE_IP ) ) {
+			return true;
+		}
+
+		if ( function_exists( 'socket_addrinfo_lookup' ) && defined( 'SOCK_STREAM' ) ) {
+			$records = socket_addrinfo_lookup(
+				$host,
+				null,
+				[
+					'ai_socktype' => SOCK_STREAM,
+				]
+			);
+
+			return ! empty( $records );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Open an FTP or FTPES connection without leaking resolver warnings.
+	 *
+	 * A silenced ftp_connect() still notifies a custom error handler. Swallow
+	 * that warning for this call so Query Monitor does not report getaddrinfo
+	 * failures, while the connector itself resolves IPv4 and IPv6 names.
+	 *
+	 * @since 1.17.5
+	 *
+	 * @param string $host   Hostname or IP.
+	 * @param int    $port   Port number.
+	 * @param bool   $secure True for FTPES.
+	 * @return mixed Connection handle, or false.
+	 */
+	private function open_ftp( $host, $port, $secure ) {
+		if ( $secure && ! function_exists( 'ftp_ssl_connect' ) ) {
+			return false;
+		}
+
+		if ( ! $secure && ! function_exists( 'ftp_connect' ) ) {
+			return false;
+		}
+
+		$connection = false;
+
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Contains getaddrinfo warnings for this call only.
+		set_error_handler(
+			static function () {
+				return true;
+			}
+		);
+
+		try {
+			if ( $secure ) {
+				$connection = ftp_ssl_connect( $host, $port, $this->timeout );
+			} else {
+				$connection = ftp_connect( $host, $port, $this->timeout );
+			}
+		} finally {
+			restore_error_handler();
+		}
+
+		return $connection;
+	}
+
+	/**
+	 * Record one failed FTP/FTPES connect and do not try again this request.
+	 *
+	 * @since 1.17.5
+	 */
+	private function mark_connection_failed() {
+		$this->connection        = null;
+		$this->connection_failed = true;
+		$this->errors[]          = sprintf(
+			// translators: 1: Hostname, 2: Port number.
+			__(
+				'Unable to connect to %1$s over port %2$u.',
+				'boldgrid-backup'
+			),
+			$this->host,
+			$this->port
+		);
 	}
 
 	/**
@@ -301,7 +439,7 @@ class Boldgrid_Backup_Admin_Ftp {
 		}
 
 		$contents = $this->get_contents();
-		if ( ! $contents || ! is_array( $contents ) ) {
+		if ( ! is_array( $contents ) ) {
 			$this->errors[] = __( 'Unable to get a directory listing from FTP server.', 'boldgrid-backup' );
 			return false;
 		} elseif ( in_array( $this->get_folder_name(), $contents, true ) ) {
@@ -340,11 +478,40 @@ class Boldgrid_Backup_Admin_Ftp {
 	 * @since 1.6.0
 	 */
 	public function disconnect() {
-		if ( ( 'ftp' === $this->type || 'ftpes' === $this->type ) && is_resource( $this->connection ) ) {
-			ftp_close( $this->connection );
+		if ( ( 'ftp' === $this->type || 'ftpes' === $this->type ) && $this->is_ftp_connection( $this->connection ) ) {
+			/*
+			 * Pure-FTPd often closes FTPS without TLS close_notify. ftp_close() still
+			 * tears the handle down correctly, but PHP/OpenSSL may emit:
+			 * "SSL_read on shutdown: error:0A000126:SSL routines::unexpected eof while reading"
+			 * Suppress that known-benign warning (same approach as W3 Total Cache's FTP CDN).
+			 */
+			// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			@ftp_close( $this->connection );
 			$this->connection = null;
 			$this->logged_in  = false;
 		}
+	}
+
+	/**
+	 * Whether a value is an open PHP FTP/FTPES connection handle.
+	 *
+	 * PHP 7 returns a resource; PHP 8.0+ returns an FTP\Connection object.
+	 * Without this check, disconnect() never calls ftp_close() on PHP 8+, and
+	 * request shutdown then emits:
+	 * "SSL_read on shutdown: error:0A000126:SSL routines::unexpected eof while reading"
+	 * when the FTPS peer closes without a TLS close_notify (common with Pure-FTPd).
+	 *
+	 * @since 1.17.3
+	 *
+	 * @param mixed $connection Connection handle.
+	 * @return bool
+	 */
+	protected function is_ftp_connection( $connection ) {
+		if ( is_resource( $connection ) ) {
+			return true;
+		}
+
+		return is_object( $connection ) && $connection instanceof \FTP\Connection;
 	}
 
 	/**
@@ -492,7 +659,11 @@ class Boldgrid_Backup_Admin_Ftp {
 			[
 				'key'      => 'host',
 				'default'  => null,
-				'callback' => 'sanitize_file_name',
+				/*
+				 * Sanitize ftp hostname. Initially sanitize_file_name was used, but it converted
+				 * sub.domain.org to sub.domain_.org (because "org" was not a valid mime type).
+				 */
+				'callback' => 'sanitize_text_field',
 			],
 			[
 				'key'      => 'user',
@@ -535,14 +706,14 @@ class Boldgrid_Backup_Admin_Ftp {
 			],
 		];
 
-		// phpcs:disable WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
+		// phpcs:disable WordPress.Security.NonceVerification -- Nonce is verified by the callers in Boldgrid_Backup_Admin_Ftp_Page.
 
 		foreach ( $values as $value ) {
 			$key      = $value['key'];
 			$callback = ! empty( $value['callback'] ) ? $value['callback'] : null;
 
 			if ( ! empty( $_POST[ $key ] ) ) {
-				$data[ $key ] = $_POST[ $key ];
+				$data[ $key ] = sanitize_text_field( wp_unslash( $_POST[ $key ] ) );
 			} elseif ( ! empty( $settings['remote'][ $this->key ][ $key ] ) ) {
 				$data[ $key ] = $settings['remote'][ $this->key ][ $key ];
 			} else {
@@ -555,7 +726,7 @@ class Boldgrid_Backup_Admin_Ftp {
 			}
 		}
 
-		// phpcs:enable WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
+		// phpcs:enable WordPress.Security.NonceVerification
 
 		return $data;
 	}
@@ -677,7 +848,9 @@ class Boldgrid_Backup_Admin_Ftp {
 		$this->connect();
 		$this->log_in();
 		if ( ! $this->logged_in ) {
-			$this->errors[] = __( 'Unable to log in to FTP server.', 'boldgrid-backup' );
+			if ( ! $this->connection_failed ) {
+				$this->errors[] = __( 'Unable to log in to FTP server.', 'boldgrid-backup' );
+			}
 			return [];
 		}
 
@@ -705,16 +878,27 @@ class Boldgrid_Backup_Admin_Ftp {
 		 * Some ftp servers respond with slightly different formats. In some scenarious on a Windows
 		 * FTP server, the folders will be prepended with a "./" (See comment in this method's
 		 * docblock). Before returning the data, remove "./" from the beginning of all items.
+		 *
+		 * Pure-FTPd (and some others) return ftp_nlist( $dir ) entries as "dir/file.zip" rather
+		 * than "file.zip". Strip the requested directory prefix so callers can match basenames.
 		 */
-		$fix_windows = function( $item ) {
+		$fix_nlist_path = function( $item ) use ( $raw, $dir ) {
 			if ( './' === substr( $item, 0, 2 ) ) {
 				$item = substr( $item, 2 );
 			}
+
+			if ( ! $raw && '.' !== $dir && '' !== $dir ) {
+				$prefix = rtrim( $dir, '/' ) . '/';
+				if ( 0 === strpos( $item, $prefix ) ) {
+					$item = substr( $item, strlen( $prefix ) );
+				}
+			}
+
 			return $item;
 		};
 
 		if ( ( 'ftp' === $this->type || 'ftpes' === $this->type ) && is_array( $contents ) ) {
-			$contents = array_map( $fix_windows, $contents );
+			$contents = array_map( $fix_nlist_path, $contents );
 		}
 
 		return $contents;
@@ -873,15 +1057,28 @@ class Boldgrid_Backup_Admin_Ftp {
 			return false;
 		}
 
+		if ( ( 'ftp' === $type || 'ftpes' === $type ) && ! $this->host_resolves( $host ) ) {
+			$this->errors[] = sprintf(
+				// translators: 1: Hostname, 2: Port number.
+				__(
+					'Unable to connect to %1$s over port %2$u.',
+					'boldgrid-backup'
+				),
+				$host,
+				$port
+			);
+			return false;
+		}
+
 		switch ( $type ) {
 			case 'ftp':
-				$connection = @ftp_connect( $host, $port, $this->timeout ); // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
+				$connection = $this->open_ftp( $host, $port, false );
 				break;
 			case 'ftpes':
-				$connection = @ftp_ssl_connect( $host, $port, $this->timeout ); // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
+				$connection = $this->open_ftp( $host, $port, true );
 				break;
 			case 'sftp':
-				$connection = @new phpseclib\Net\SFTP( $host, $port, $this->timeout ); // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
+				$connection = @new phpseclib3\Net\SFTP( $host, $port, $this->timeout ); // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged
 				break;
 			default:
 				break;
@@ -933,7 +1130,8 @@ class Boldgrid_Backup_Admin_Ftp {
 						}
 						$ftp_listing_success = is_array( ftp_nlist( $connection, '.' ) );
 					}
-					ftp_close( $connection );
+					// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+					@ftp_close( $connection );
 					break;
 				case 'sftp':
 					$logged_in = $connection->login( $user, $pass );
@@ -1044,6 +1242,7 @@ class Boldgrid_Backup_Admin_Ftp {
 		$this->retention_count = null;
 		$this->type            = $this->default_type;
 		$this->ftp_mode        = $this->default_ftp_mode;
+		$this->connection_failed = false;
 	}
 
 	/**
@@ -1082,7 +1281,18 @@ class Boldgrid_Backup_Admin_Ftp {
 	public function is_uploaded( $filepath ) {
 		$contents = $this->get_contents( false, $this->get_folder_name() );
 
-		return ! is_array( $contents ) ? false : in_array( basename( $filepath ), $contents, true );
+		if ( ! is_array( $contents ) ) {
+			return false;
+		}
+
+		/*
+		 * Compare basenames so directory-prefixed nlist entries (e.g. Pure-FTPd
+		 * "folder/archive.zip") still match the local archive filename.
+		 */
+		$filename = basename( $filepath );
+		$names    = array_map( 'basename', $contents );
+
+		return in_array( $filename, $names, true );
 	}
 
 	/**
@@ -1094,6 +1304,11 @@ class Boldgrid_Backup_Admin_Ftp {
 	 * @return bool
 	 */
 	public function upload( $filepath ) {
+		$logger = new Boldgrid_Backup_Admin_Log( $this->core );
+		$logger->init( 'ftp.log' );
+		$logger->add_separator();
+		$logger->add( 'Beginning ' . __METHOD__ . '...' );
+
 		// Make sure our backup file exists.
 		if ( ! $this->core->wp_filesystem->exists( $filepath ) ) {
 			$this->last_error = sprintf(
@@ -1101,24 +1316,40 @@ class Boldgrid_Backup_Admin_Ftp {
 				__( 'Archive does not exist: $1$s', 'boldgrid-backup' ),
 				$filepath
 			);
+			$logger->add( $this->last_error );
 			return false;
 		}
 
 		$remote_file = $this->get_folder_name() . '/' . basename( $filepath );
 
+		$logger->add( 'Local path: ' . $filepath . ' / ' . $this->core->wp_filesystem->size( $filepath ) );
+		$logger->add( 'Remote path: ' . $remote_file );
+
 		$timestamp = filemtime( $filepath );
 
+		$logger->add( 'Connecting...' );
 		$this->connect();
+		$logger->add( 'Logging in...' );
 		$this->log_in();
 		if ( ! $this->logged_in ) {
-			$this->errors[] = __( 'Unable to log in to ftp server.', 'boldgrid-backup' );
+			if ( $this->connection_failed ) {
+				$logger->add( 'Unable to connect to ftp server.' );
+				return false;
+			}
+
+			$error          = __( 'Unable to log in to ftp server.', 'boldgrid-backup' );
+			$this->errors[] = $error;
+			$logger->add( $error );
 			return false;
 		}
 
 		$has_remote_dir = $this->create_backup_dir();
 		if ( ! $has_remote_dir ) {
+			$logger->add( 'Unable to create backup directory on remote host.' );
 			return false;
 		}
+
+		$logger->add( 'Beginning upload...' );
 
 		switch ( $this->type ) {
 			case 'ftp':
@@ -1131,7 +1362,7 @@ class Boldgrid_Backup_Admin_Ftp {
 				 * Not 100% accurate however. In testing, when setting a remote file's timestamp to
 				 * 11am UTC, that remote server convereted the UTC time to local time.
 				 */
-				$cmd = 'MFMT ' . date( 'YmdHis', $timestamp ) . ' ' . $remote_file;
+				$cmd = 'MFMT ' . gmdate( 'YmdHis', $timestamp ) . ' ' . $remote_file;
 				ftp_raw( $this->connection, $cmd );
 				break;
 			case 'sftp':
@@ -1143,6 +1374,8 @@ class Boldgrid_Backup_Admin_Ftp {
 			default:
 				break;
 		}
+
+		$logger->add( 'Upload status: ' . print_r( $uploaded,1 ) ); //phpcs:ignore
 
 		if ( ! $uploaded ) {
 			$last_error = error_get_last();
@@ -1161,8 +1394,15 @@ class Boldgrid_Backup_Admin_Ftp {
 			return false;
 		}
 
+		$logger->add( 'Enforcing retention...' );
 		$this->enforce_retention();
+		$logger->add( 'Retention enforcement complete!' );
 
+		$logger->add( 'Getting remote contents...' );
+		$contents = $this->get_contents( true, $this->get_folder_name() );
+		$logger->add( 'Remote contents: ' . print_r( $contents, 1 ) ); // phpcs:ignore
+
+		$logger->add( 'Completed ' . __METHOD__ . '!' );
 		return true;
 	}
 }

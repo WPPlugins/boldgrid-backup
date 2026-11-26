@@ -48,7 +48,7 @@ class Boldgrid_Backup_Admin_Remote_Settings {
 	private $last_login_key = 'last_login';
 
 	/**
-	 * The WordPress option that stores boldgrid backup settings.
+	 * The WordPress option that stores settings.
 	 *
 	 * @since 1.7.2
 	 * @access private
@@ -76,6 +76,15 @@ class Boldgrid_Backup_Admin_Remote_Settings {
 	 */
 	public function __construct( $remote_id ) {
 		$this->remote_id = $remote_id;
+	}
+
+	/**
+	 * Delete all settings for this provider.
+	 *
+	 * @since 1.11.3
+	 */
+	public function delete_settings() {
+		$this->save_settings( [] );
 	}
 
 	/**
@@ -133,6 +142,43 @@ class Boldgrid_Backup_Admin_Remote_Settings {
 	}
 
 	/**
+	 * Deterine whether or not this provider has a set of settings.
+	 *
+	 * For example, if working with an s3 client, we'll want to know if it has a key, host, etc.
+	 *
+	 * @since 1.11.3
+	 *
+	 * @param  array $keys An array of keys to check for.
+	 * @return bool
+	 */
+	public function has_setting_keys( array $keys ) {
+		$has_setting_keys = true;
+
+		$settings = $this->get_settings();
+
+		foreach ( $keys as $key ) {
+			if ( empty( $settings[ $key ] ) ) {
+				$has_setting_keys = false;
+			}
+		}
+
+		return $has_setting_keys;
+	}
+
+	/**
+	 * Whether or not this remove provider has settings saved.
+	 *
+	 * @since 1.11.3
+	 *
+	 * @return bool
+	 */
+	public function has_settings() {
+		$settings = $this->get_settings();
+
+		return is_array( $settings ) && ! empty( $settings );
+	}
+
+	/**
 	 * Determine whether or not our last login is within the last_login_lifetime range.
 	 *
 	 * Please see comments for last_login_lifetime within the plugin's config file.
@@ -152,8 +198,8 @@ class Boldgrid_Backup_Admin_Remote_Settings {
 	 *
 	 * @since 1.7.2
 	 *
-	 * @param string $key
-	 * @param mixed  $value
+	 * @param string $key   Key/index.
+	 * @param mixed  $value Value.
 	 */
 	public function save_setting( $key, $value ) {
 		$settings = $this->get_settings();

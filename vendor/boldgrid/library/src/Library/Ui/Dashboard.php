@@ -27,13 +27,31 @@ class Dashboard {
 	public $cards = [];
 
 	/**
+	 * Additional classes to add to the main container.
+	 *
+	 * @since 2.12.0
+	 * @var string
+	 */
+	public $class;
+
+	/**
+	 * Classes.
+	 * 
+	 * @since 2.10.0
+	 * @var   string
+	 */
+	public $classes;
+
+	/**
 	 * Enqueue scripts.
 	 *
 	 * @since 2.10.0
 	 */
 	public static function enqueueScripts() {
 		wp_enqueue_style( 'bglib-dashboard',
-			Configs::get( 'libraryUrl' ) . 'src/assets/css/dashboard.css'
+			Configs::get( 'libraryUrl' ) . 'src/assets/css/dashboard.css',
+			[],
+			Configs::get( 'libraryVersion' )
 		);
 	}
 
@@ -43,7 +61,8 @@ class Dashboard {
 	 * @since 2.10.0
 	 */
 	public function printCards() {
-		echo '<div class="bglib-card-container">';
+		echo '<div class="bglib-card-container' .
+			( ! empty( $this->classes ) ? ' ' . $this->classes : '' ) . '">';
 
 		foreach ( $this->cards as $card ) {
 			$card->init();

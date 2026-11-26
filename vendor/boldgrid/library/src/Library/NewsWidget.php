@@ -67,7 +67,7 @@ class NewsWidget {
 
 		// If there are errors, abort.
 		if ( ! empty( $this->errors ) ) {
-			echo '<p>' . implode( $this->errors, '</p></p>' ) . '</p>';
+			echo '<p>' . implode( '</p></p>', $this->errors ) . '</p>';
 			return;
 		}
 
@@ -154,7 +154,7 @@ class NewsWidget {
 
 		// Get our "dashboard" posts.
 		$body  = wp_remote_retrieve_body( $request );
-		$posts = json_decode( $body );
+		$posts = (array) json_decode( $body );
 
 		if ( $limit ) {
 			$posts = array_slice( $posts, 0, $limit );

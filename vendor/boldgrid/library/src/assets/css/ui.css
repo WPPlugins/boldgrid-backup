@@ -50,6 +50,12 @@
 	border: 1px solid #e1e1e1;
 }
 
+/* Nav menu items cannot be clicked until the page has loaded and event listeners added. Change the
+   cursor to a wait, and remove the before-ready class when the page is loaded. */
+.bg-left-nav.bg-before-ready li {
+	cursor: wait;
+}
+
 .bg-left-nav li {
 	padding: 5px 0px 5px 10px;
 	margin: 0px;
@@ -69,6 +75,21 @@
 	-o-transition: background-color .3s linear, color .3s linear;
 	-ms-transition: background-color .3s linear, color .3s linear;
 	transition: background-color .3s linear, color .3s linear;
+}
+
+.bg-left-nav li.bgui-navigation-divider,
+.bg-left-nav li.bgui-navigation-divider:hover,
+.bg-left-nav li.bgui-navigation-divider.active {
+	background: transparent;
+	color: inherit;
+	padding-top:25px;
+	cursor: default;
+	border-left: 1px solid #f0f0f1;
+	border-right: 1px solid #f0f0f1;
+	margin-left: -1px;
+	margin-right: -1px;
+	border-bottom: 1px solid #e1e1e1;
+	border-top: 1px solid #e1e1e1;
 }
 
 /**

@@ -115,9 +115,6 @@ class Start {
 		// Registration class runs Filter::add($this) in __construct.
 		$registration = new \Boldgrid\Library\Library\Registration();
 
-		// Update class runs Filter::add($this) in __construct.
-		$update = new \Boldgrid\Library\Library\Update();
-
 		// PostNewKey class runs Filter::add($this) in __construct.
 		$postNewKey = new \Boldgrid\Library\Library\Key\PostNewKey();
 
@@ -139,6 +136,10 @@ class Start {
 		Configs::setItem( 'page-connect', new Page\Connect() );
 		Configs::setItem( 'assets', new Asset() );
 		new Editor();
+
+		if ( class_exists( '\Boldgrid\Library\Library\Configs\IMH_Central' ) ) {
+			new Configs\IMH_Central();
+		}
 	}
 
 	/**
@@ -178,10 +179,8 @@ class Start {
 	 */
 	public function filterConfigs( $configs ) {
 		if ( ! empty( $configs['libraryDir'] ) ) {
-			$configs['libraryUrl'] = str_replace(
-				ABSPATH,
-				get_site_url() . '/',
-				$configs['libraryDir']
+			$configs['libraryUrl'] = plugin_dir_url(
+				$configs['libraryDir'] . '/src'
 			);
 		}
 

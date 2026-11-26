@@ -1,6 +1,10 @@
-<?php
+<?php //phpcs:ignore WordPress.Files.FileName.NotHyphenatedLowercase
 /**
  * BoldGrid Library Plugin Plugin.
+ *
+ * Library package uses different naming convention.
+ * phpcs:disable WordPress.NamingConventions.ValidVariableName
+ * phpcs:disable WordPress.NamingConventions.ValidFunctionName
  *
  * @package Boldgrid\Plugin
  *
@@ -11,6 +15,8 @@
 namespace Boldgrid\Library\Library\Plugin;
 
 use Boldgrid\Library\Library\Configs;
+use Boldgrid\Library\Library\Settings;
+use Boldgrid\Library\Library\Plugin\Page;
 
 /**
  * Generic plugin class.
@@ -29,18 +35,27 @@ class Plugin {
 	 * @var array
 	 * @access protected
 	 */
-	protected $childPlugins = [];
+	protected $childPlugins = array();
 
 	/**
 	 * Plugin file.
 	 *
-	 * For example: plugin/plugin.php
+	 * For example: plugin/plugin.php.
 	 *
 	 * @since 2.9.0
 	 * @var string
 	 * @access protected
 	 */
 	protected $file;
+
+	/**
+	 * Plugin specific config array.
+	 *
+	 * @since 2.12.0
+	 *
+	 * @var array
+	 */
+	public $pluginConfig = array();
 
 	/**
 	 * Whether or not this plugin is installed.
@@ -52,13 +67,37 @@ class Plugin {
 	protected $isInstalled;
 
 	/**
+	 * Whether or not to get Update Data.
+	 *
+	 * @since 2.13.11
+	 * @var bool
+	 * @access protected
+	 */
+	protected $getUpdateData = false;
+
+	/**
 	 * Path to the plugin.
 	 *
 	 * For example, ABSPATH/wp-content/plugins/plugin/plugin.php.
 	 *
 	 * @since 2.10.0
+	 * @var string
 	 */
 	protected $path;
+
+	/**
+	 * Plugin pages.
+	 *
+	 * This is an array of Boldgrid\Library\Library\Plugin\Page.
+	 * objects based on the 'pages' list in the plugin Config.
+	 * If no plugin config is passed during instantiation,
+	 * this will be an empty array.
+	 *
+	 * @since 2.12.0
+	 * @var array
+	 * @access protected
+	 */
+	protected $pages = array();
 
 	/**
 	 * Plugin data, as retrieved from get_plugin_data().
@@ -67,7 +106,7 @@ class Plugin {
 	 * @var array
 	 * @access protected
 	 */
-	protected $pluginData = [];
+	public $pluginData = array();
 
 	/**
 	 * Update plugin data, as retrieved from 'update_plugins' site transient.
@@ -83,29 +122,73 @@ class Plugin {
 	 *
 	 * Examples: boldgrid-backup, boldgrid-backup-premium, etc.
 	 *
-	 * @var string
 	 * @since 2.7.7
+	 *
+	 * @var string
 	 * @access protected
 	 */
 	protected $slug;
+
+	/**
+	 * Plugin Update Data.
+	 *
+	 * @since 2.12.2
+	 *
+	 * @var Response
+	 */
+	public $updateData;
 
 	/**
 	 * Constructor.
 	 *
 	 * @since 2.7.7
 	 *
-	 * @param string $slug For example: "plugin" from plugin/plugin.php
+	 * @param array $pluginParams An array of parameters passed from Plugin Factory.
+	 * @param array $pluginConfig Optionally passed array of Plugin Configuration Options.
 	 */
-	public function __construct( $slug ) {
-		$this->slug = $slug;
+	public function __construct( $pluginParams, $pluginConfig = null ) {
 
-		$this->setFile();
+		// Backwards Compatability: Some plugins don't know they're supposed to use the Factory.
+		// So this will direct them there. Once ALL plugins are using libary > 2.12.2 this can be removed.
+		if ( is_string( $pluginParams ) ) {
+			$plugin       = Factory::create( $pluginParams, $pluginConfig );
+			$pluginParams = $plugin->getPluginParams();
+		}
 
-		$this->setPath();
+		foreach ( $pluginParams as $paramKey => $paramValue ) {
+			$this->$paramKey = $paramValue;
+		}
 
-		$this->setIsInstalled();
+		$this->updateData = ! empty( $this->getUpdateData ) ? $this->setUpdateData() : false;
 
-		$this->setChildPlugins();
+		$this->setPages();
+	}
+
+	/**
+	 * Set UpdateData.
+	 *
+	 * @since 2.12.2
+	 *
+	 * @param bool $force Whether or not to force fetching from API.
+	 */
+	public function setUpdateData( $force = false ) {
+		$this->updateData = new UpdateData( $this, null, $force );
+	}
+
+	/**
+	 * Version compare for the first version of this plugin.
+	 *
+	 * @since 2.11.0
+	 *
+	 * @param  string $version2 The second version number.
+	 * @param  string $operator The relationship to test for.
+	 * @return bool
+	 */
+	public function firstVersionCompare( $version2, $operator ) {
+		// The first version of this plugin.
+		$firstVersion = $this->getFirstVersion();
+
+		return version_compare( $firstVersion, $version2, $operator );
 	}
 
 	/**
@@ -148,30 +231,6 @@ class Plugin {
 	 */
 	public function getChildPlugins() {
 		return $this->childPlugins;
-	}
-
-	/**
-	 * Get config for this particular plugin.
-	 *
-	 * Within library.global.php, there is a config option called "plugins". This method loops through
-	 * those plugins and returns the configs for this particular plugin.
-	 *
-	 * @since 2.10.0
-	 *
-	 * @return array
-	 */
-	public function getConfig() {
-		$config = [];
-
-		$plugins = Configs::get( 'plugins' );
-
-		foreach ( $plugins as $plugin ) {
-			if ( $plugin['file'] === $this->file ) {
-				$config = $plugin;
-			}
-		}
-
-		return $config;
 	}
 
 	/**
@@ -244,25 +303,6 @@ class Plugin {
 	}
 
 	/**
-	 * Get a plugin's slug from its file.
-	 *
-	 * For example, if the plugin's file is:
-	 * boldgrid-backup-premium/boldgrid-backup-premium.php
-	 * The plugin's slug is:
-	 * boldgrid-backup-premium
-	 *
-	 * @since 2.10.0
-	 *
-	 * @param  string $file The plugin's file, as in plugin/plugin.php
-	 * @return string
-	 */
-	public static function getFileSlug( $file ) {
-		$slug = explode( '/', $file );
-
-		return $slug[0];
-	}
-
-	/**
 	 * If a new version of a plugin is available, return the new version.
 	 *
 	 * @since 2.9.0
@@ -276,6 +316,16 @@ class Plugin {
 	}
 
 	/**
+	 * Get plugin specific config array.
+	 *
+	 * @return array
+	 * @since 2.12.0
+	 */
+	public function getPluginConfig() {
+		return $this->pluginConfig;
+	}
+
+	/**
 	 * Get plugin data.
 	 *
 	 * @since 2.9.0
@@ -286,8 +336,22 @@ class Plugin {
 		if ( empty( $this->pluginData ) && $this->isInstalled ) {
 			$this->pluginData = get_plugin_data( $this->path );
 		}
-
 		return $this->pluginData;
+	}
+
+	/**
+	 * Get the plugins_checked data for this plugin.
+	 *
+	 * @since 2.11.0
+	 *
+	 * @return array
+	 */
+	public function getPluginsChecked() {
+		$pluginsChecked = Settings::getKey( 'plugins_checked', array() );
+
+		$pluginsChecked = ! empty( $pluginsChecked[ $this->file ] ) ? $pluginsChecked[ $this->file ] : array();
+
+		return $pluginsChecked;
 	}
 
 	/**
@@ -302,53 +366,71 @@ class Plugin {
 	}
 
 	/**
-	 * Set our child plugins.
+	 * Create page objects based on $this->config parameter.
 	 *
-	 * @since 2.10.0
+	 * @since 2.12.0
+	 * @access private
 	 */
-	public function setChildPlugins() {
-		$config = $this->getConfig();
-
-		if ( empty( $config['childPlugins'] ) ) {
-			return;
+	public function setPages() {
+		$pages = array();
+		if ( isset( $this->pluginConfig['pages'] ) ) {
+			foreach ( $this->pluginConfig['pages'] as $page ) {
+				$pages[] = new Page( $this, $page );
+			}
 		}
+		$this->pages = $pages;
+	}
 
-		foreach ( $config['childPlugins'] as $file ) {
-			$slug = $this->getFileSlug( $file );
-
-			$this->childPlugins[] = new Plugin( $slug );
+	/**
+	 * Set all plugin notices as read.
+	 *
+	 * @since 2.12.0
+	 *
+	 * @param bool $setToUnread if set to true, marks all items unread instead.
+	 */
+	public function setAllNoticesRead( $setToUnread = false ) {
+		foreach ( $this->getPages() as $page ) {
+			$page->setAllNoticesRead( $setToUnread );
 		}
 	}
 
 	/**
-	 * Set file.
+	 * Get Plugin Pages.
 	 *
-	 * @since 2.9.0
+	 * @since 2.12.0
 	 *
-	 * @param string $file A plugin's file.
+	 * @return array
+	 * @access public
 	 */
-	public function setFile( $file = null ) {
-		$this->file = ! empty( $file ) ? $file : $this->slug . '/' . $this->slug . '.php';
+	public function getPages() {
+		return $this->pages;
 	}
 
 	/**
-	 * Set whether or not the plugin is installed (different from activated).
+	 * Get Page by Slug.
 	 *
-	 * @since 2.10.0
+	 * @since 2.12.0
+	 *
+	 * @param string $slug The Plugin slug.
+	 * @return Page
 	 */
-	public function setIsInstalled() {
-		$wp_filesystem = \Boldgrid\Library\Util\Version::getWpFilesystem();
-
-		$this->isInstalled = $wp_filesystem->exists( $this->path );
+	public function getPageBySlug( $slug ) {
+		foreach ( $this->getPages() as $page ) {
+			if ( $page->getSlug() === $slug ) {
+				return $page;
+			}
+		}
 	}
 
 	/**
-	 * Set the plugin's path.
+	 * Set PluginData.
 	 *
-	 * @since 2.10.0
+	 * @since 2.12.2
+	 *
+	 * @param array $pluginData Plugin Data Array.
 	 */
-	public function setPath() {
-		$this->path = ABSPATH . 'wp-content/plugins/' . $this->file;
+	public function setPluginData( $pluginData ) {
+		$this->pluginData = $pluginData;
 	}
 
 	/**
@@ -388,5 +470,86 @@ class Plugin {
 	 */
 	public function isActive() {
 		return is_plugin_active( $this->file );
+	}
+
+	/**
+	 * Get the first version of this plugin installed.
+	 *
+	 * @since 2.11.0
+	 *
+	 * @return string
+	 */
+	public function getFirstVersion() {
+		$pluginsChecked = $this->getPluginsChecked();
+
+		if ( ! empty( $pluginsChecked ) ) {
+			/*
+			 * Get the first version of the plugin, which is the first key from plugins_checked.
+			 *
+			 * Ideal method is to use array_key_first, but that requires php 7+. Alternative is to use
+			 * this polyfill.
+			 *
+			 * @link https://www.php.net/manual/en/function.array-key-first.php
+			 */
+			foreach ( $pluginsChecked as $key => $unused ) {
+				$firstVersion = $key;
+				break;
+			}
+		} else {
+			// If the data is missing for some reason, return the plugin's current version.
+			$firstVersion = $this->getData( 'Version' );
+		}
+		return $firstVersion;
+	}
+
+	/**
+	 * Get Unread Count.
+	 *
+	 * Get unread count integer.
+	 *
+	 * @since 2.12.0
+	 *
+	 * @return int
+	 */
+	public function getUnreadCount() {
+		$unreadCount = 0;
+		foreach ( $this->getPages() as $page ) {
+			$unreadCount += $page->getUnreadCount();
+		}
+		return $unreadCount;
+	}
+
+	/**
+	 * Get Unread markup.
+	 *
+	 * Get unread count with html markup.
+	 *
+	 * @since 2.12.0
+	 *
+	 * @return string
+	 */
+	public function getUnreadMarkup() {
+		$count = $this->getUnreadCount();
+		if ( $count > 0 ) {
+			return '<span class="bglib-unread-notice-count">' . esc_html( $count ) . '</span>';
+		} else {
+			return '<span class="bglib-unread-notice-count hidden"></span>';
+		}
+	}
+
+	/**
+	 * Get Plugin Params.
+	 *
+	 * Gets an array of all plugin property parameters.
+	 * This is useful for backwards compatibility with BoldGrid Plugins.
+	 * That do not implement the Factory methods.
+	 * Once ALL plugins are Library > 2.12.2 this can be removed.
+	 *
+	 * @since 2.12.2
+	 *
+	 * @return array
+	 */
+	public function getPluginParams() {
+		return get_object_vars( $this );
 	}
 }

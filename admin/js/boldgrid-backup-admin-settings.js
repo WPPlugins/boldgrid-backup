@@ -1,5 +1,5 @@
 /**
- * BoldGrid Backup settings.
+ * Settings page
  *
  * @summary JavaScript for the settings page.
  *
@@ -165,10 +165,9 @@ BoldGrid.Settings = function( $ ) {
 	self.refresh_storage_configuration = function() {
 		var $tr = $( '#storage_locations tr.active:not(.refreshing)' ),
 			$td_configure = $tr.find( 'td.configure' ),
-			$nonce = $( '#_wpnonce' ),
 			data = {
 				action: 'boldgrid_backup_is_setup_' + $tr.attr( 'data-key' ),
-				security: $nonce.val()
+				security: $( '#bgbkup_settings_nonce' ).val()
 			},
 			$new_tr;
 
@@ -268,18 +267,59 @@ BoldGrid.Settings = function( $ ) {
 		if ( '1' === $siteCheck.filter( ':checked' ).val() ) {
 
 			// Site Check is enabled.
-			$( '#site-check-interval' ).removeAttr( 'disabled' );
-			$( 'input[name="site_check_logger"]' ).removeAttr( 'disabled' );
-			$( 'input[name="auto_recovery"]' ).removeAttr( 'disabled' );
-			$( '#notification-site-check' ).removeAttr( 'disabled' );
+			$( '#site-check-interval' ).prop( 'disabled', false );
+			$( 'input[name="site_check_logger"]' ).prop( 'disabled', false );
+			$( 'input[name="auto_recovery"]' ).prop( 'disabled', false );
+			$( '#notification-site-check' ).prop( 'disabled', false );
 		} else {
 
 			// Site Check is disabled.
-			$( '#site-check-interval' ).attr( 'disabled', true );
-			$( 'input[name="site_check_logger"]' ).attr( 'disabled', true );
-			$( 'input[name="auto_recovery"]' ).attr( 'disabled', true );
-			$( '#notification-site-check' ).attr( 'disabled', true );
+			$( '#site-check-interval' ).prop( 'disabled', true );
+			$( 'input[name="site_check_logger"]' ).prop( 'disabled', true );
+			$( 'input[name="auto_recovery"]' ).prop( 'disabled', true );
+			$( '#notification-site-check' ).prop( 'disabled', true );
 		}
+	};
+
+	self.toggleCompressionInfo = function() {
+		var isSystemZip = false,
+			compressorSelector = $( 'select[name="compressor"]' );
+
+		isSystemZip = 'system_zip' === $( compressorSelector ).val();
+
+		if ( isSystemZip ) {
+			$( '.compression-level' ).show();
+		} else {
+			$( '.compression-level' ).hide();
+		}
+	};
+
+	/**
+	 * Toggle Cron Interval
+	 *
+	 * @summary Toggle the cron interval select element.
+	 *
+	 * @since 1.16.0
+	 */
+	self.toggleCronInterval = function() {
+		var $schedulerSelect = $( 'select[name="scheduler"]' ),
+			toggleInterval = function( val ) {
+				if ( 'cron' === val ) {
+					$( '#cron_interval' ).show();
+				} else {
+					$( '#cron_interval' ).hide();
+				}
+			};
+
+		toggleInterval( $schedulerSelect.find( 'option:selected' ).val() );
+
+		$schedulerSelect.on( 'change', function() {
+			toggleInterval(
+				$( this )
+					.find( 'option:selected' )
+					.val()
+			);
+		} );
 	};
 
 	// Onload event listener.
@@ -289,6 +329,11 @@ BoldGrid.Settings = function( $ ) {
 		self.toggleNoBackupDays();
 
 		self.toggleNoStorage();
+
+		self.toggleCompressionInfo();
+
+		self.toggleCronInterval();
+
 		$body.on( 'click', '#storage_locations input[type="checkbox"]', self.toggleNoStorage );
 
 		$backupDir.on( 'input', self.toggleMoveBackups );
@@ -306,6 +351,8 @@ BoldGrid.Settings = function( $ ) {
 		$siteCheck = $( 'input[name="site_check"]' );
 		self.toggleSiteCheck();
 		$body.on( 'click', $siteCheck, self.toggleSiteCheck );
+
+		$( 'select[name="compressor"]' ).on( 'change', self.toggleCompressionInfo );
 	} );
 };
 

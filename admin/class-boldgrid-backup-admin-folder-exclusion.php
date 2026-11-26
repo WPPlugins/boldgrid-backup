@@ -12,7 +12,7 @@
  * @author     BoldGrid <support@boldgrid.com>
  */
 
-// phpcs:disable WordPress.VIP, WordPress.CSRF.NonceVerification.NoNonceVerification
+// phpcs:disable WordPress.Security.NonceVerification
 
 /**
  * Class: Boldgrid_Backup_Admin_Folder_Exclusion
@@ -23,10 +23,17 @@ class Boldgrid_Backup_Admin_Folder_Exclusion {
 	/**
 	 * The default exclude value.
 	 *
+	 * Used for "Backup all files" and when no custom exclude list is stored.
+	 * wp-content/cache is generated cache, not site content.
+	 * *.zip, *.gz, *.tar, *.tgz, *.7z, and *.rar skip generic archives
+	 * (including other plugins' backups). *.wpress is All-in-One WP Migration.
+	 * *.tmp covers orphaned backup temp files. Existing "full" backups pick up
+	 * list changes on upgrade; custom exclude lists are not rewritten.
+	 *
 	 * @since 1.6.0
 	 * @var   string
 	 */
-	public $default_exclude = '.git,node_modules';
+	public $default_exclude = '.git,node_modules,wp-content/cache,*.zip,*.gz,*.tar,*.tgz,*.7z,*.rar,*.wpress,*.tmp';
 
 	/**
 	 * The default include value.
@@ -146,14 +153,33 @@ class Boldgrid_Backup_Admin_Folder_Exclusion {
 			return false;
 		}
 
-		// Do not allow the "cron/restore-info.json" file used for emergency restorations.
-		if ( $this->is_match( 'cron/restore-info.json', $file ) ) {
+		// Do not allow restore-info JSON used for emergency restorations (any cron/restore-info*
+		// orphan/legacy secret names). Backup dir contents are already excluded above.
+		if ( $this->is_match( 'cron/restore-info*', $file ) ) {
+			return false;
+		}
+
+		/*
+		 * Locators embed absolute backup-directory paths that are wrong after restore
+		 * to another host; exclude plugin-tree and durable wp-content copies.
+		 * Legacy verify-*.php may still exist until ensure_secure_storage() runs —
+		 * never ship those secrets inside a site backup.
+		 */
+		if ( $this->is_match( 'cli/restore-locator.php', $file )
+			|| $this->is_match( 'cli/verify-*.php', $file )
+			|| '.boldgrid-backup-locator.php' === basename( $file ) ) {
+			return false;
+		}
+
+		if ( $this->is_banned( $file ) ) {
 			return false;
 		}
 
 		// Get comma-delimited lists from user input or settings.  Sanitizing is done below.
-		$include = $this->in_ajax_preview ? $_POST['include'] : $this->from_settings( 'include' );
-		$exclude = $this->in_ajax_preview ? $_POST['exclude'] : $this->from_settings( 'exclude' );
+		$include = $this->in_ajax_preview && isset( $_POST['include'] ) ?
+			sanitize_text_field( wp_unslash( $_POST['include'] ) ) : $this->from_settings( 'include' );
+		$exclude = $this->in_ajax_preview && isset( $_POST['exclude'] ) ?
+			sanitize_text_field( wp_unslash( $_POST['exclude'] ) ) : $this->from_settings( 'exclude' );
 
 		// Convert comma-delimited strings to arrays, and sanitize (also trim whitespace).
 		$includes = array_map( 'sanitize_text_field', explode( ',', $include ) );
@@ -361,21 +387,27 @@ class Boldgrid_Backup_Admin_Folder_Exclusion {
 
 		if ( $this->core->settings->is_saving_settings ) {
 			$this->$type = $this->from_post( $type );
-		} elseif ( isset( $settings['folder_exclusion_type'] ) && 'full' === $settings['folder_exclusion_type'] ) {
-			/*
-			 * If the user configured "Backup all files" as the "Files and Folders" settings, then
-			 * use the default values.
-			 */
-			$this->$default;
-		} elseif ( isset( $settings[ $key ] ) ) {
-			/*
-			 * Is there value for this in the settings?
-			 *
-			 * Initially, we checked to make sure $settings[$key] wasn't empty and
-			 * it was a string. Now, we'll simply see if it is set. This will allow
-			 * for the user to enter nothing in the exclude field.
-			 */
-			$this->$type = $settings[ $key ];
+		} elseif ( is_array( $settings ) ) {
+			$folder_type = isset( $settings['folder_exclusion_type'] ) ?
+				$settings['folder_exclusion_type'] : $this->default_type;
+
+			if ( 'full' === $folder_type ) {
+				/**
+				 * "Backup all files", or a stored exclude/include with no type
+				 * (pre-1.6 option shape). Use current class defaults so upgrades
+				 * pick up new globs.
+				 */
+				$this->$type = $this->$default;
+			} elseif ( isset( $settings[ $key ] ) ) {
+				/*
+				 * Is there value for this in the settings?
+				 *
+				 * Initially, we checked to make sure $settings[$key] wasn't empty and
+				 * it was a string. Now, we'll simply see if it is set. This will allow
+				 * for the user to enter nothing in the exclude field.
+				 */
+				$this->$type = $settings[ $key ];
+			}
 		} elseif ( ! $settings ) {
 			$settings = $this->core->settings->get_settings();
 			if ( ! empty( $settings[ $key ] ) && is_string( $settings[ $key ] ) ) {
@@ -388,6 +420,25 @@ class Boldgrid_Backup_Admin_Folder_Exclusion {
 		}
 
 		return $this->$type;
+	}
+
+	/**
+	 * Whether or not a file is banned.
+	 *
+	 * Some files are just bad for business. Files in this list won't be backed up, and the user has
+	 * no control at this time to modify. Only files we're certain should be banned, should be.
+	 *
+	 * @since 1.14.13
+	 *
+	 * @param string $file A filepath. Not absolute, but relative to ABSPATH, such as wp-admin/css/about.css
+	 *
+	 * @return bool
+	 */
+	public function is_banned( $filepath ) {
+		$banned = Boldgrid_Backup_Admin::get_configs()['banned'];
+
+		// @todo Allow for regular expressions in the future.
+		return in_array( basename( $filepath ), $banned, true );
 	}
 
 	/**
@@ -452,6 +503,8 @@ class Boldgrid_Backup_Admin_Folder_Exclusion {
 		}
 
 		$key = 'folder_exclusion_' . $type;
+		$post_value = isset( $_POST[ $key ] ) ?
+			sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
 
 		switch ( $type ) {
 			case 'include':
@@ -459,19 +512,19 @@ class Boldgrid_Backup_Admin_Folder_Exclusion {
 				 * If you submit an empty "include" setting, it will be
 				 * interpreted as include all, *.
 				 */
-				$value = ! empty( $_POST[ $key ] ) ? $_POST[ $key ] : $this->default_include;
+				$value = '' !== $post_value ? $post_value : $this->default_include;
 				break;
 			case 'exclude':
 				/*
 				 * You are allowed to submit a blank "exclude" setting. It means
 				 * you do not want to exclude anything.
 				 */
-				$value = empty( $_POST[ $key ] ) ? '' : $_POST[ $key ];
+				$value = $post_value;
 				break;
 			case 'type':
-				$value = ! empty( $_POST[ $key ] ) &&
-					in_array( $_POST[ $key ], $this->valid_types, true ) ?
-					$_POST[ $key ] : $this->default_type;
+				$value = '' !== $post_value &&
+					in_array( $post_value, $this->valid_types, true ) ?
+					$post_value : $this->default_type;
 				break;
 		}
 
@@ -490,8 +543,10 @@ class Boldgrid_Backup_Admin_Folder_Exclusion {
 			wp_send_json_error( __( 'Invalid nonce.', 'boldgrid-backup' ) );
 		}
 
-		$include = isset( $_POST['include'] ) ? sanitize_text_field( $_POST['include'] ) : null;
-		$exclude = isset( $_POST['exclude'] ) ? sanitize_text_field( $_POST['exclude'] ) : null;
+		$include = isset( $_POST['include'] ) ?
+			sanitize_text_field( wp_unslash( $_POST['include'] ) ) : null;
+		$exclude = isset( $_POST['exclude'] ) ?
+			sanitize_text_field( wp_unslash( $_POST['exclude'] ) ) : null;
 
 		if ( is_null( $include ) || is_null( $exclude ) ) {
 			wp_send_json_error( __( 'Invalid include / exclude values.', 'boldgrid-backup' ) );

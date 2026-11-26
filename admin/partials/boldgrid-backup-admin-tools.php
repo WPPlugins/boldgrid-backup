@@ -28,6 +28,11 @@ $sections = array(
 			'title'   => __( 'Cron Log', 'boldgrid-backup' ),
 			'content' => $this->core->cron_log->get_markup(),
 		),
+		array(
+			'id'      => 'section_logs',
+			'title'   => __( 'Logs', 'boldgrid-backup' ),
+			'content' => include BOLDGRID_BACKUP_PATH . '/admin/partials/tools/view-logs.php',
+		),
 	),
 );
 
@@ -51,12 +56,8 @@ $sections = apply_filters( 'boldgrid_backup_tools_sections', $sections );
  */
 $col_container = apply_filters( 'Boldgrid\Library\Ui\render_col_container', $sections );
 
-?>
+echo $nav; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Nav markup built by the plugin from escaped parts.
 
-<div class='wrap'>
-	<h1><?php esc_html_e( 'BoldGrid Backup and Restore Settings', 'boldgrid-backup' ); ?></h1>
+require BOLDGRID_BACKUP_PATH . '/admin/partials/archives/add-new.php';
 
-	<?php
-	echo $nav . $col_container; // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
-	?>
-</div>
+echo $col_container; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup built by the plugin from escaped parts.

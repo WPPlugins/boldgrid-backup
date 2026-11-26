@@ -107,13 +107,47 @@ class Boldgrid_Backup_Admin_Archive {
 	public $view_details_url = '';
 
 	/**
+	 * Archive id.
+	 *
+	 * The archive id is the archive's id as found in the boldgrid_backup_backups option.
+	 *
+	 * This class includes the self::set_id() method to set the actual id, but this class doesn't actually
+	 * call that method to set the id. The id is generally set within Boldgrid\Backup\Archive\Factory.
+	 *
+	 * @since SINCEVERSION
+	 * @access private
+	 * @var int
+	 *
+	 * @see Boldgrid\Backup\Archive\Option for more information about the boldgrid_backup_backups option.
+	 */
+	private $id;
+
+	/**
+	 * The archive key.
+	 *
+	 * When retrieving a list of archives, you'll get an array, and this is the archives location in
+	 * the array.
+	 *
+	 * @since SINCEVERSION
+	 * @access private
+	 * @var int
+	 *
+	 * @see self::init() To see this property initialized.
+	 */
+	private $key;
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 1.5.3
 	 *
-	 * @param Boldgrid_Backup_Admin_Core $core Core class object.
+	 * @param Boldgrid_Backup_Admin_Core|null $core Core class object.
 	 */
-	public function __construct( $core ) {
+	public function __construct( ?Boldgrid_Backup_Admin_Core $core = null ) {
+		if ( empty( $core ) ) {
+			$core = apply_filters( 'boldgrid_backup_get_core', null );
+		}
+
 		$this->core = $core;
 	}
 
@@ -207,6 +241,23 @@ class Boldgrid_Backup_Admin_Archive {
 	}
 
 	/**
+	 * Get the database dump file from an archive.
+	 *
+	 * @since 1.12.0
+	 *
+	 * @param  string $file      The file to get.
+	 * @return array
+	 */
+	public function get_dump_file( $file ) {
+		/**
+		 * Handle encryption.
+		 *
+		 * @since 1.12.0
+		 */
+		return apply_filters( 'boldgrid_backup_post_get_dump_file', $this->get_file( $file ) );
+	}
+
+	/**
 	 * Get the filesize of the backup file itself.
 	 *
 	 * IE the size of the zip file, not the size of everything before compression.
@@ -218,6 +269,28 @@ class Boldgrid_Backup_Admin_Archive {
 	}
 
 	/**
+	 * Get the archive id.
+	 *
+	 * @since SINCEVERSION
+	 *
+	 * @return int
+	 */
+	public function get_id() {
+		return $this->id;
+	}
+
+	/**
+	 * Get the archive key.
+	 *
+	 * @since SINCEVERSION
+	 *
+	 * @return int
+	 */
+	public function get_key() {
+		return $this->key;
+	}
+
+	/**
 	 * Init.
 	 *
 	 * @since 1.6.0
@@ -225,7 +298,7 @@ class Boldgrid_Backup_Admin_Archive {
 	 * @param string $filepath File path.
 	 */
 	public function init( $filepath ) {
-		$filepath = strip_tags( $filepath );
+		$filepath = wp_strip_all_tags( $filepath );
 
 		if ( ! empty( $this->filepath ) && $filepath === $this->filepath ) {
 			return;
@@ -260,6 +333,10 @@ class Boldgrid_Backup_Admin_Archive {
 		$this->compressor = ! empty( $this->log['compressor'] ) ? $this->log['compressor'] : 'php_zip';
 
 		$this->view_details_url = admin_url( 'admin.php?page=boldgrid-backup-archive-details&filename=' . $this->filename );
+
+		// Set our key.
+		$details   = $this->get_by_name( $this->filename );
+		$this->key = isset( $details['key'] ) ? $details['key'] : null;
 	}
 
 	/**
@@ -270,7 +347,7 @@ class Boldgrid_Backup_Admin_Archive {
 	 *
 	 * @since 1.7.3
 	 *
-	 * @param string $filename
+	 * @param string $filename Filename.
 	 */
 	public function init_by_filename( $filename ) {
 		$filepath = $this->core->backup_dir->get_path_to( $filename );
@@ -438,9 +515,42 @@ class Boldgrid_Backup_Admin_Archive {
 	 * @return bool
 	 */
 	public function set_attribute( $key, $value ) {
+		$old_value = isset( $this->log[ $key ] ) ? $this->log[ $key ] : null;
+
+		// If the value is not changing, then return success.
+		if ( $value === $old_value ) {
+			return true;
+		}
+
+		/**
+		 * Filter archive attribute value.
+		 *
+		 * Allows operations to be performed on attribute changes and alter the value depending on results.
+		 *
+		 * @since 1.12.2
+		 *
+		 * @param  string $value     New value.
+		 * @param  string $old_value Old value.
+		 * @param  string $key       Key name.
+		 * @param  string $filepath  Archive filepath.
+		 * @return string
+		 */
+		$value = apply_filters( 'boldgrid_backup_archive_update_attribute', $value, $old_value, $key, $this->filepath );
+
 		$this->log[ $key ] = $value;
 
 		return $this->core->archive_log->write( $this->log );
+	}
+
+	/**
+	 * Set the archive id.
+	 *
+	 * @since SINCEVERSION
+	 *
+	 * @param int $id The archive id.
+	 */
+	public function set_id( $id ) {
+		$this->id = (int) $id;
 	}
 
 	/**
@@ -468,7 +578,7 @@ class Boldgrid_Backup_Admin_Archive {
 	 *
 	 * @see Boldgrid_Backup_Admin_Archive::get_by_name()
 	 *
-	 * @param  string $filename
+	 * @param  string $filename Filename.
 	 * @return array
 	 */
 	public function validate_link_request( $filename ) {
@@ -526,7 +636,7 @@ class Boldgrid_Backup_Admin_Archive {
 	 * @see Boldgrid_Backup_Admin_Archive::validate_link_request()
 	 * @see Boldgrid_Backup_Authentication::create_token()
 	 *
-	 * @param  string $filename
+	 * @param  string $filename Filename.
 	 * @return string
 	 */
 	public function generate_download_link( $filename ) {
@@ -587,14 +697,34 @@ class Boldgrid_Backup_Admin_Archive {
 	public function write_results_file( $info ) {
 		$success          = false;
 		$archive_filepath = ! empty( $info['filepath'] ) ? $info['filepath'] : null;
-		$results_filepath = BOLDGRID_BACKUP_PATH . '/cron/restore-info.json';
-		$is_dir_writable  = $this->core->wp_filesystem->is_writable( dirname( $results_filepath ) );
+		$backup_dir       = $this->core->backup_dir->get();
+
+		if ( empty( $backup_dir ) ) {
+			return false;
+		}
+
+		// Require secure storage; do not fall back to writing restore-info under cron/.
+		$backup_dir = \Boldgrid\Backup\Cli\Info::untrailingslashit_path( (string) $backup_dir );
+		if ( ! \Boldgrid\Backup\Cli\Info::ensure_secure_storage( $backup_dir ) ) {
+			return false;
+		}
+
+		$secret = \Boldgrid\Backup\Cli\Info::get_secret();
+		if ( ! \Boldgrid\Backup\Cli\Info::is_valid_secret_format( $secret ) ) {
+			return false;
+		}
+
+		// Always write into the known backup directory — never the legacy cron/ fallback.
+		$results_filepath = \Boldgrid\Backup\Cli\Info::trailingslashit_path( $backup_dir ) . 'restore-info-' . $secret . '.json';
+		$is_dir_writable  = \Boldgrid\Backup\Cli\Info::is_directory_writable( $backup_dir );
 
 		if ( $archive_filepath && $is_dir_writable ) {
 			$results_filepath = wp_normalize_path( $results_filepath );
 			$archive_filename = basename( $archive_filepath );
 			$archive_info     = $this->core->archive->get_by_name( $archive_filename );
 			$archive_key      = isset( $archive_info['key'] ) ? $archive_info['key'] : null;
+			$encrypt_db       = ! empty( $archive_info['encrypt_db'] );
+			$encrypt_sig      = isset( $archive_info['encrypt_sig'] ) ? $archive_info['encrypt_sig'] : null;
 			$cron_secret      = $this->core->cron->get_cron_secret();
 			$siteurl          = site_url();
 			$site_title       = get_bloginfo( 'name' );
@@ -624,13 +754,54 @@ class Boldgrid_Backup_Admin_Archive {
 				'timestamp'   => time(),
 			);
 
-			$success = $this->core->wp_filesystem->put_contents(
+			$payload = wp_json_encode( $results );
+			$success = (bool) $this->core->wp_filesystem->put_contents(
 				$results_filepath,
-				wp_json_encode( $results ),
+				$payload,
 				0600
 			);
+
+			/*
+			 * If WP_Filesystem cannot write but the shared writability probe could,
+			 * fall back to a direct write (same approach Info uses for secrets /
+			 * migrated restore-info).
+			 */
+			if ( ! $success ) {
+				$written = @file_put_contents( $results_filepath, $payload ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+				if ( false !== $written ) {
+					@chmod( $results_filepath, 0600 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+					$success = true;
+				}
+			}
 		}
 
 		return $success;
+	}
+
+	/**
+	 * Delete a file from an archive.
+	 *
+	 * @since 1.12.0
+	 *
+	 * @param \PclZip $archive  PCLZip achive object.
+	 * @param string  $filename Filename to delete.
+	 * @param array   $list     Content list from the archive object.
+	 */
+	public function delete_from_archive( &$archive, $filename, $list = null ) {
+		if ( is_a( $archive, '\PclZip' ) && empty( $list ) ) {
+			$list = $archive->listContent();
+		}
+
+		if ( is_a( $archive, '\PclZip' ) && ! empty( $filename ) && ! empty( $list ) ) {
+			foreach ( $list as $index => $filedata ) {
+				if ( $filename === $filedata['filename'] ) {
+					$remaining = $archive->deleteByIndex( $index );
+
+					if ( ! empty( $remaining[1] ) ) {
+						$this->delete_from_archive( $archive, $filename, $remaining );
+					}
+				}
+			}
+		}
 	}
 }

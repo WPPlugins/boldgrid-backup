@@ -14,7 +14,6 @@
  * @author     BoldGrid <support@boldgrid.com>
  */
 
-// phpcs:disable WordPress.VIP
 
 defined( 'WPINC' ) || die;
 
@@ -22,6 +21,7 @@ defined( 'WPINC' ) || die;
 $lang = array(
 	'yes'                  => __( 'Yes', 'boldgrid-backup' ),
 	'no'                   => __( 'No', 'boldgrid-backup' ),
+	'none'                 => __( 'None', 'boldgrid-backup' ),
 	'untested'             => __( 'untested', 'boldgrid-backup' ),
 	'PASS'                 => __( 'PASS', 'boldgrid-backup' ),
 	'FAIL'                 => __( 'FAIL', 'boldgrid-backup' ),
@@ -90,6 +90,8 @@ $pcl_zip = new Boldgrid_Backup_Admin_Compressor_Pcl_Zip( $this );
 
 $filesystem_method = get_filesystem_method();
 
+$execution_functions = Boldgrid_Backup_Admin_Cli::get_execution_functions();
+
 $valid_backup_dir = $backup_dir_perms['exists'] && $backup_dir_perms['read'] && $backup_dir_perms['write'] && $backup_dir_perms['rename'] && $backup_dir_perms['delete'] && $backup_dir_perms['dirlist'];
 
 $timezone = $this->time->get_server_timezone();
@@ -123,7 +125,12 @@ $tests = array(
 	),
 	array(
 		'k' => __( 'Document root:', 'boldgrid-backup' ),
-		'v' => str_replace( '\\\\', '\\', $_SERVER['DOCUMENT_ROOT'] ),
+		'v' => isset( $_SERVER['DOCUMENT_ROOT'] ) ?
+			str_replace(
+				'\\\\',
+				'\\',
+				sanitize_text_field( wp_unslash( $_SERVER['DOCUMENT_ROOT'] ) )
+			) : '',
 	),
 	array(
 		'k' => __( 'Current user:', 'boldgrid-backup' ),
@@ -140,6 +147,10 @@ $tests = array(
 				$error_span,
 				$filesystem_method, __( 'Only "direct" filesystem supported.', 'boldgrid-backup' )
 			),
+	),
+	array(
+		'k' => __( 'Execution functions available', 'boldgrid-backup' ),
+		'v' => empty( $execution_functions ) ? sprintf( $error_span, $lang['none'], '' ) : implode( ', ', $execution_functions ),
 	),
 	array(
 		'k' => __( 'WordPress version:', 'boldgrid-backup' ),
@@ -273,9 +284,12 @@ $tests[] = array(
 	'v' => ( $this->config->is_compressor_available( 'system_tar' ) ? 'Yes' : 'No' ),
 );
 
-$tests[] = array(
+$system_zip_test = new Boldgrid_Backup_Admin_Compressor_System_Zip_Test( $this );
+$tests[]         = array(
 	'k' => __( 'System ZIP available?', 'boldgrid-backup' ),
-	'v' => ( $this->config->is_compressor_available( 'system_zip' ) ? 'Yes' : 'No' ),
+	'v' => $system_zip_test->run() ?
+		'Yes' :
+		sprintf( $warning_span, $lang['no'], $system_zip_test->get_error() ),
 );
 
 $tests[] = array(
@@ -314,7 +328,7 @@ $tests[] = array(
 
 $tests[] = array(
 	'k' => __( 'Method used to read cron:', 'boldgrid-backup' ),
-	'v' => $this->backup_dir->can_exec_write() ? __( 'Crontab output to file.', 'boldgrid-backup' ) : __( 'Crontab read via exec function.', 'boldgrid-backup' ),
+	'v' => $this->cron->crontab_read_method_description(),
 );
 
 $tests[] = array(
@@ -406,8 +420,8 @@ if ( $is_functional ) {
 			%1$s<br />
 			<a href="%3$s" target="_blank" />%2$s</a>
 		</p>',
-		esc_html__( 'BoldGrid Backup is not compatible with your hosting account. For further help please see:', 'boldgrid-backup' ),
-		esc_html__( 'Making your web hosting account compatible with BoldGrid Backup', 'boldgrid-backup' ),
+		esc_html( BOLDGRID_BACKUP_TITLE . ' ' . __( 'is not compatible with your hosting account. For further help please see:', 'boldgrid-backup' ) ),
+		esc_html( __( 'Making your web hosting account compatible with', 'boldgrid-backup' ) . ' ' . BOLDGRID_BACKUP_TITLE ),
 		esc_url( $this->configs['urls']['compatibility'] )
 	);
 }
@@ -439,17 +453,17 @@ foreach ( $tests as $test ) {
 $table .= '</table>';
 
 ?>
-<div class="functionality-test-section wrap">
+<div class="functionality-test-section">
 
 	<?php
-	printf( '<h1>%1$s</h1>', esc_html__( 'BoldGrid Backup Preflight Check', 'boldgrid-backup' ) );
-
 	$nav = include BOLDGRID_BACKUP_PATH . '/admin/partials/boldgrid-backup-admin-nav.php';
-	echo $nav; // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+	echo $nav; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Nav markup built by the plugin from escaped parts.
 
-	echo $fail_tips; // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+	require BOLDGRID_BACKUP_PATH . '/admin/partials/archives/add-new.php';
 
-	echo $table; // phpcs:ignore WordPress.XSS.EscapeOutput.OutputNotEscaped
+	echo $fail_tips; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup built by the plugin from escaped parts.
+
+	echo $table; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup built by the plugin from escaped parts.
 	?>
 
 </div>

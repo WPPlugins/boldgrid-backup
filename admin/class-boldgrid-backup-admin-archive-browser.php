@@ -15,7 +15,7 @@
 /*
  * AJAX callback functions in this class have their nonce verified by authorize() in this class.
  *
- * phpcs:disable WordPress.VIP, WordPress.CSRF.NonceVerification.NoNonceVerification, WordPress.Security.NonceVerification.NoNonceVerification
+ * phpcs:disable WordPress.Security.NonceVerification
  */
 
 /**
@@ -57,7 +57,16 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 			wp_send_json_error( __( 'Permission denied.', 'boldgrid-backup' ) );
 		}
 
-		if ( ! check_ajax_referer( 'boldgrid_backup_remote_storage_upload', 'security', false ) ) {
+		/*
+		 * The "bgbkup_archive_details_page" nonce secures several functions on the arhive details page,
+		 * such as browsing the files in the backup and browsing the database in the backup.
+		 *
+		 * @see self::wp_ajax_* methods in this class for additional ajax calls using this nonce.
+		 * @see admin/partials/boldgrid-backup-admin-archive-details.php for definition this nonce.
+		 * @see BoldGrid.ZipBrowser in /js/boldgrid-backup-admin-zip-browser.js for ajax calls passing
+		 *      this nonce.
+		 */
+		if ( ! check_ajax_referer( 'bgbkup_archive_details_page', 'security', false ) ) {
 			wp_send_json_error( __( 'Invalid nonce; security check failed.', 'boldgrid-backup' ) );
 		}
 	}
@@ -70,18 +79,18 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 	 *
 	 * @since 1.6.0
 	 *
+	 * @see Boldgrid_Backup_Admin_Archive_Log::get_by_zip()
+	 *
 	 * @param  string $filepath Zip file.
 	 * @param  string $file     Sql file name.
 	 * @return string
 	 */
 	public function get_sql_details( $filepath, $file ) {
 		$tables_with_records = $this->core->db_dump->get_insert_count( $filepath, $file );
-		$prefixed_tables     = $this->core->db_get->prefixed_count();
-
-		$in_backup  = __( '# Records in this backup', 'boldgrid-backup' );
-		$in_current = __( '# Records in current database', 'boldgrid-backup' );
-
-		$return = sprintf(
+		$is_encrypted_other  = isset( $tables_with_records['encrypted_other'] );
+		$in_backup           = __( '# Records in this backup', 'boldgrid-backup' );
+		$in_current          = __( '# Records in current database', 'boldgrid-backup' );
+		$return              = sprintf(
 			'
 			<table class="wp-list-table fixed striped widefat">
 			<thead>
@@ -99,20 +108,91 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 			/* 2 */ $in_current
 		);
 
-		foreach ( $prefixed_tables as $table => $record_count ) {
-			$return .= sprintf(
-				'<tr>
-					<td>%1$s</td>
-					<td>%2$s</td>
-					<td>%3$s</td>
-				</tr>',
-				esc_html( $table ),
-				isset( $tables_with_records[ $table ] ) ? $tables_with_records[ $table ] : '0',
-				esc_html( $record_count )
-			);
+		// If the database dump file is encrypted and the premium plugin or license is missing, then show a notice.
+		$archive_info      = ( new Boldgrid_Backup_Admin_Archive_Log( $this->core ) )->get_by_zip( $filepath );
+		$is_premium        = $this->core->config->get_is_premium();
+		$is_premium_active = $this->core->config->is_premium_active;
+
+		if ( ! empty( $archive_info['encrypt_db'] ) && ( ! $is_premium || ! $is_premium_active ) ) {
+			$return .= '<tr><td colspan="3">
+				<p>' .
+				sprintf(
+					// translators: 1: Premium plugin title.
+					__( 'The database dump file in this archive has been encrypted with %1$s.', 'boldgrid-backup' ) . '</p>',
+					BOLDGRID_BACKUP_TITLE . ' Premium'
+				);
+
+			if ( ! $is_premium ) {
+				$return .= '<p>' .
+				sprintf(
+					// translators: 1: HTML anchor link open tag, 2: HTML anchor closing tag, 3: Premium plugin title.
+					__( 'A %3$s license is required for decryption.  %1$sGet Premium%2$s', 'boldgrid-backup' ),
+					'<a class="button button-success" href="' .
+						esc_url( 'https://www.boldgrid.com/update-backup?source=bgbkup-archive-browser' ) .
+						'" target="_blank">',
+					'</a>',
+					BOLDGRID_BACKUP_TITLE . ' Premium'
+				) .
+				'</p>';
+			}
+
+			if ( ! $is_premium_active ) {
+				$return .= '<p>' .
+					sprintf(
+						// translators: 1: HTML anchor link open tag, 2: HTML anchor closing tag, 3: Premium plugin title.
+						__( '%3$s is not active.  Please go to the %1$sPlugins%2$s page to activate it.', 'boldgrid-backup' ),
+						'<a href="' .
+							esc_url( admin_url( 'plugins.php?s=Boldgrid%20Backup%20Premium&plugin_status=inactive' ) ) .
+							'">',
+						'</a>',
+						BOLDGRID_BACKUP_TITLE . ' Premium'
+					) .
+					'</p>';
+			}
+
+			$return .= '</td></tr>';
+		} elseif ( $is_encrypted_other ) {
+			// The database dump file was encrypted with other settings.
+			$return .= '<tr><td colspan="3">' .
+			sprintf(
+				// translators: 1: HTML anchor link open tag, 2: HTML anchor closing tag.
+				__( 'The database in this backup archive was encrypted with a token that does not match the one saved in your settings.  In order to access the encrypted database, the matching encryption token is required.  If you have the matching token, then go to the %1$sBackup Security%2$s settings page to save it.', 'boldgrid-backup' ),
+				'<a href="' .
+					esc_url( admin_url( 'admin.php?page=boldgrid-backup-settings&section=section_security' ) ) .
+					'">',
+				'</a>'
+			) .
+			'</td></tr>';
+		} else {
+			// Show database table record counts.
+			$prefixed_tables = $this->core->db_get->prefixed_count();
+
+			foreach ( $prefixed_tables as $table => $record_count ) {
+				$return .= sprintf(
+					'<tr>
+						<td>%1$s</td>
+						<td>%2$s</td>
+						<td>%3$s</td>
+					</tr>',
+					esc_html( $table ),
+					isset( $tables_with_records[ $table ] ) ? $tables_with_records[ $table ] : '0',
+					esc_html( $record_count )
+				);
+			}
 		}
 
 		$return .= '</tbody></table>';
+
+		if ( ! $this->core->config->is_premium_done ) {
+			$get_plugins_url = $this->core->go_pro->get_premium_url( 'bgbkup-db-browser-encrypt' );
+			$return         .= '<tr><td colspan="2"><div class="bg-box-bottom premium wp-clearfix">' .
+			$this->core->go_pro->get_premium_button( $get_plugins_url, __( 'Unlock Feature', 'boldgrid-backup' ) ) .
+			sprintf(
+				// translators: 1: Premium plugin title.
+				esc_html__( 'Secure your sensitive data with the %1$s plugin.', 'boldgrid-backup' ),
+				BOLDGRID_BACKUP_TITLE . ' Premium'
+			) . '</div></div></td></tr>';
+		}
 
 		return $return;
 	}
@@ -129,7 +209,8 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 
 		$this->authorize();
 
-		$filename = ! empty( $_POST['filename'] ) ? sanitize_file_name( $_POST['filename'] ) : false;
+		$filename = ! empty( $_POST['filename'] ) ?
+			sanitize_file_name( wp_unslash( $_POST['filename'] ) ) : false;
 		$filepath = $this->core->backup_dir->get_path_to( $filename );
 		if ( empty( $filename ) || ! $this->core->wp_filesystem->exists( $filepath ) ) {
 			wp_send_json_error( $error . ' ' . __( 'Invalid archive filename.', 'boldgrid-backup' ) );
@@ -149,7 +230,8 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 			basename( $this->core->archive->log_filepath ),
 		);
 
-		$dir = ! empty( $_POST['dir'] ) ? trim( strip_tags( $_POST['dir'] ) ) : null;
+		$dir = ! empty( $_POST['dir'] ) ?
+			sanitize_text_field( wp_unslash( $_POST['dir'] ) ) : null;
 
 		$zip = new Boldgrid_Backup_Admin_Compressor_Pcl_Zip( $this->core );
 
@@ -203,15 +285,21 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 	public function wp_ajax_file_actions() {
 		$this->authorize();
 
-		$filename = ! empty( $_POST['filename'] ) ? sanitize_file_name( $_POST['filename'] ) : false;
+		$filename = ! empty( $_POST['filename'] ) ?
+			sanitize_file_name( wp_unslash( $_POST['filename'] ) ) : false;
 		$filepath = $this->core->backup_dir->get_path_to( $filename );
-		$file     = ! empty( $_POST['file'] ) ? trim( strip_tags( $_POST['file'] ) ) : false;
+		$file     = ! empty( $_POST['file'] ) ?
+			sanitize_text_field( wp_unslash( $_POST['file'] ) ) : false;
 		if ( empty( $filepath ) || empty( $file ) ) {
 			wp_send_json_error( __( 'Invalid file / filepath.', 'boldgrid-backup' ) );
 		}
 
 		// Here's the default message.
-		$upgrade_message = __( 'With BoldGrid Backup Premium, you can view and restore files from here.', 'boldgrid-backup' );
+		$upgrade_message = sprintf(
+			// translators: 1: Plugin title.
+			__( 'With %1$s, you can view and restore files from here.', 'boldgrid-backup' ),
+			BOLDGRID_BACKUP_TITLE . ' Premium'
+		);
 
 		/**
 		 * Allow other plugins to add functionality.
@@ -237,9 +325,11 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 	public function wp_ajax_restore_db() {
 		$this->authorize();
 
-		$filename = ! empty( $_POST['filename'] ) ? sanitize_file_name( $_POST['filename'] ) : false;
+		$filename = ! empty( $_POST['filename'] ) ?
+			sanitize_file_name( wp_unslash( $_POST['filename'] ) ) : false;
 		$filepath = $this->core->backup_dir->get_path_to( $filename );
-		$file     = ! empty( $_POST['file'] ) ? trim( strip_tags( $_POST['file'] ) ) : false;
+		$file     = ! empty( $_POST['file'] ) ?
+			sanitize_text_field( wp_unslash( $_POST['file'] ) ) : false;
 		if ( empty( $filepath ) || empty( $file ) ) {
 			wp_send_json_error( __( 'Invalid file / filepath.', 'boldgrid-backup' ) );
 		}
@@ -247,17 +337,19 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 		$importer = new Boldgrid_Backup_Admin_Db_Import( $this->core );
 		$success  = $importer->import_from_archive( $filepath, $file );
 
-		if ( ! $success ) {
-			$this->core->notice->add_user_notice(
-				// translators: 1: Filename 2: File path.
-				sprintf( __( 'Error, unable to import database %1$s from %2$s.', 'boldgrid-backup' ), $file, $filepath ),
-				$this->core->notice->lang['dis_error']
-			);
-		} else {
+		if ( true === $success ) {
 			$this->core->notice->add_user_notice(
 				// translators: 1: Filename 2: File path.
 				sprintf( __( 'Success! Database %1$s imported from %2$s.', 'boldgrid-backup' ), $file, $filepath ),
 				$this->core->notice->lang['dis_success']
+			);
+		} elseif ( false !== $success ) {
+			$this->core->notice->add_user_notice( $success, $this->core->notice->lang['dis_error'] );
+		} else {
+			$this->core->notice->add_user_notice(
+				// translators: 1: Filename 2: File path.
+				sprintf( __( 'Error, unable to import database %1$s from %2$s.', 'boldgrid-backup' ), $file, $filepath ),
+				$this->core->notice->lang['dis_error']
 			);
 		}
 	}
@@ -273,9 +365,11 @@ class Boldgrid_Backup_Admin_Archive_Browser {
 	public function wp_ajax_view_db() {
 		$this->authorize();
 
-		$filename = ! empty( $_POST['filename'] ) ? sanitize_file_name( $_POST['filename'] ) : false;
+		$filename = ! empty( $_POST['filename'] ) ?
+			sanitize_file_name( wp_unslash( $_POST['filename'] ) ) : false;
 		$filepath = $this->core->backup_dir->get_path_to( $filename );
-		$file     = ! empty( $_POST['file'] ) ? trim( strip_tags( $_POST['file'] ) ) : false;
+		$file     = ! empty( $_POST['file'] ) ?
+			sanitize_text_field( wp_unslash( $_POST['file'] ) ) : false;
 		if ( empty( $filename ) || empty( $filepath ) || empty( $file ) ) {
 			wp_send_json_error( __( 'Invalid file / filepath.', 'boldgrid-backup' ) );
 		}

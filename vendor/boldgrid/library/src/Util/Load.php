@@ -39,12 +39,15 @@ class Load {
 	 * @var string $path      The path to the BoldGrid Library to load.
 	 *                        Specifically, the path to the parent directory of the vendor folder.
 	 *                        Example: /home/user/public_html/wp-content/plugins/plugin
+	 *
+	 * @var object $registration The registration class.
 	 */
 	private
 		$configs,
 		$libraries,
 		$load,
-		$path;
+		$path,
+		$registration;
 
 	/**
 	 * Initialize class and set class properties.
@@ -136,11 +139,14 @@ class Load {
 	 *
 	 * ftpext
 	 * Fatal error: Call to undefined function wp_generate_password() in wp-admin/includes/file.php
+	 *
+	 * Including the pluggable.php file caused issues with some other plugins that override functions.
+	 * Instead, we defined the wp_generate_password here.
+	 *
+	 * @todo Remove this method after an appropriate amount of time.  The requirement was removed in BGB on 10/10/2019.
 	 */
 	public function filesystemFixes() {
-		if ( ! function_exists( 'wp_generate_password' ) ) {
-			require( ABSPATH . WPINC . '/pluggable.php' );
-		}
+		require __DIR__ . '/Pluggable.php';
 	}
 
 	/**
@@ -175,6 +181,12 @@ class Load {
 
 			// Check for highest loaded version.
 			if ( version_compare( $load, $version ) === -1 ) {
+				// Get and validate the path. It must have the library in it.
+				$path = self::determinePath( $name );
+				if ( ! $this->isValidPath( $path ) ) {
+					continue;
+				}
+
 				$load = $version;
 				$product = $name;
 			}
@@ -259,5 +271,31 @@ class Load {
 	 */
 	public function getPath() {
 		return $this->path;
+	}
+
+	/**
+	 * Determine whether or not a library path is valid.
+	 *
+	 * If you look at the docblocks for self::determinePath(), the path is, "[...] the parent directory
+	 * of the vendor folder. So, the path we return is assumed to have a vendor folder".
+	 *
+	 * This method simply ensures the path indeed has a vendor/boldgrid/library folder. This is VITAL
+	 * because if a plugin is deleted via the filesystem, the entry will still remain in the boldgrid_settings
+	 * option, and it will crash other plugins requiring it.
+	 *
+	 * @since 2.12.2
+	 *
+	 * @return bool
+	 */
+	public function isValidPath( $path ) {
+		$wp_filesystem = Version::getWpFilesystem();
+
+		// This is a band-aid. Avoid issues on the ftp filesystem.
+		$is_ftp     = 'ftpext' === get_filesystem_method() && 'WP_Filesystem_FTPext' === get_class( $wp_filesystem );
+		if ( $is_ftp && ! empty( $wp_filesystem->errors->errors ) ) {
+			return false;
+		}
+
+		return $wp_filesystem->exists( trailingslashit( $path ) . 'vendor/boldgrid/library' );
 	}
 }
